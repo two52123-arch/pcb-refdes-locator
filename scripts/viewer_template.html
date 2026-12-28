@@ -87,6 +87,7 @@ button.b:hover{border-color:var(--accent)}
 .pill{border:1px solid var(--line);background:#0c131b;color:var(--text);border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
 .pill:hover{border-color:var(--accent)}
 .pill.iso{border-color:var(--accent2);color:var(--accent2)}
+.pill.on{background:#12384b;color:var(--accent);border-color:rgba(0,224,255,.55)}
 .ttools{display:flex;align-items:center;gap:5px;flex-shrink:0}
 .ttools button{min-width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:#0c131b;color:var(--text);font-size:14px;cursor:pointer;padding:0 8px}
 .ttools button:hover{border-color:var(--accent)}
@@ -198,6 +199,7 @@ button.b:hover{border-color:var(--accent)}
         </div>
         <button class="pill" id="bSide" data-i18n-title="bSideTip"></button>
         <button class="pill" id="bSingle" data-i18n-title="bSingleTip"></button>
+        <button class="pill" id="bAutoZoom" data-i18n-title="bAutoTip"></button>
       </div>
       <div class="ttools">
         <button id="bLang" title="中文 / English">EN</button>
@@ -243,7 +245,7 @@ const D = /*__DATA__*/null;
 const STR = {
   zh: {
     ph: '输入位号，例如 U1、Q3、C5 …', clearTip: '清除 (Esc)',
-    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 整类 <code>TP</code> · 按值 <code>0.1uF</code> · <code>Shift+S</code> 单层模式 · <code>B</code> 翻面 · <code>/</code> 搜索',
+    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 整类 <code>TP</code> · 按值 <code>0.1uF</code> · <code>Shift+S</code> 单层 · <code>B</code> 翻面 · <code>Z</code> 自动放大 · <code>/</code> 搜索',
     results: '搜索结果', byType: '按类别', allRefs: '全部位号', appearance: '外观配色', layers: '图层', options: '选项',
     boardColor: '板底颜色', bgColor: '背景颜色', hlColor: '高亮颜色', dimLevel: '压暗程度', modified: '（已修改，自动保存）',
     pTop: '顶面视图', pBot: '底面视图', pSilk: '仅丝印', pAll: '全部图层',
@@ -251,6 +253,8 @@ const STR = {
     oAutoSide: '选位号时自动切到对应面', oDim: '高亮时压暗其它区域', oCross: '显示定位十字线', oAll: '显示全部器件外框', oMirror: '从底面看（左右镜像）', oAuto: '搜索后自动缩放到器件',
     tabSch: '原理图', tabPhoto: '实物板', tabLayout: 'Layout',
     bSideTip: '点击或按 B 键翻转顶/底面', bSingleTip: '点击或按 Shift+S 切换单层模式',
+    bAutoTip: '点击或按 Z 键开关「选中后自动放大」（关闭时保持当前缩放直接高亮）',
+    autoZoomOn: '自动放大: 开 · Z', autoZoomOff: '自动放大: 关 · Z',
     modes: ['当前面完整', '单层隔离', '双面全显'],
     phFlip: '正/反面', phCalib: '校准板角', phReset: '重置角点',
     photoTop: '实物板 · 正面', photoBot: '实物板 · 背面',
@@ -270,7 +274,7 @@ const STR = {
   },
   en: {
     ph: 'Designator, e.g. U1, Q3, C5 …', clearTip: 'Clear (Esc)',
-    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · class <code>TP</code> · value <code>0.1uF</code> · <code>Shift+S</code> single-layer · <code>B</code> flip · <code>/</code> search',
+    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · class <code>TP</code> · value <code>0.1uF</code> · <code>Shift+S</code> single-layer · <code>B</code> flip · <code>Z</code> auto-zoom · <code>/</code> search',
     results: 'Results', byType: 'By type', allRefs: 'All designators', appearance: 'Appearance', layers: 'Layers', options: 'Options',
     boardColor: 'Board color', bgColor: 'Background', hlColor: 'Highlight', dimLevel: 'Dimming', modified: '(modified, auto-saved)',
     pTop: 'Top view', pBot: 'Bottom view', pSilk: 'Silk only', pAll: 'All layers',
@@ -278,6 +282,8 @@ const STR = {
     oAutoSide: 'Auto-switch to component side', oDim: 'Dim everything else', oCross: 'Show crosshair', oAll: 'Show all component boxes', oMirror: 'View from bottom (mirror)', oAuto: 'Auto-zoom to result',
     tabSch: 'Schematic', tabPhoto: 'Photo', tabLayout: 'Layout',
     bSideTip: 'Click or press B to flip Top/Bottom', bSingleTip: 'Click or press Shift+S to cycle layer isolation',
+    bAutoTip: 'Click or press Z to toggle Auto-Zoom on selection (when off, highlight at current zoom)',
+    autoZoomOn: 'Auto-Zoom: On · Z', autoZoomOff: 'Auto-Zoom: Off · Z',
     modes: ['Active Side', 'Single Layer', 'Both Sides'],
     phFlip: 'Top/Bot', phCalib: 'Calibrate', phReset: 'Reset',
     photoTop: 'Photo · Top', photoBot: 'Photo · Bottom',
@@ -319,13 +325,14 @@ const THEMES = {
 /* ================= 设置（localStorage） ================= */
 const KEY = 'pcb-refdes-locator:v2';
 const BOARD_KEY = KEY + ':board:' + D.title;
-const DEFAULT_S = () => ({theme: THEMES[D.defaults?.theme] ? D.defaults.theme : 'eda', lang: D.defaults?.lang || 'zh', colors: {}, opacity: {}, board: null, bg: null, hl: null, dim: .62,
-  opts: {optAutoSide: true, optDim: true, optCross: true, optAll: false, optAuto: true}});
+const DEFAULT_S = () => ({theme: THEMES[D.defaults?.theme] ? D.defaults.theme : 'eda', lang: D.defaults?.lang || 'zh', colors: {}, opacity: {}, board: null, bg: null, hl: null, dim: .62, autoZoomVer: 1,
+  opts: {optAutoSide: true, optDim: true, optCross: true, optAll: false, optAuto: false}});
 let S = DEFAULT_S(), V = {vis: {}, mirror: false, singleMode: 0, views: ['layout'], photoCorners: {}};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 try { Object.assign(V, JSON.parse(localStorage.getItem(BOARD_KEY) || '{}')); } catch (e) {}
 if (!THEMES[S.theme]) S.theme = 'eda';
 if (!S.opts || S.opts.optAutoSide === undefined) S.opts = Object.assign(DEFAULT_S().opts, S.opts || {});
+if (S.autoZoomVer !== 1) { S.opts.optAuto = false; S.autoZoomVer = 1; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(BOARD_KEY, JSON.stringify(V)); } catch (e) {} };
 const T = () => THEMES[S.theme];
 const t = (k, ...a) => { const v = (STR[S.lang] || STR.zh)[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
@@ -550,7 +557,7 @@ function applySideAndMode(targetMirror, mode, refit = false) {
   if (refit) layoutPane.fitAll(true);
   if (D.photo) {
     const targetPs = mirror ? 'bottom' : 'top';
-    if (D.photo[targetPs] && photoSide !== targetPs) switchPhotoSide(targetPs, true);
+    if (D.photo[targetPs] && photoSide !== targetPs) switchPhotoSide(targetPs, refit);
   }
   buildLayerPanel(); applyAppearance(); renderAll();
 }
@@ -865,7 +872,7 @@ function applyViewLayout(refit = true) {
     if (hasLay) layoutPane.fitAll(true);
     if (hasSch) schPane.fitAll(true);
     if (hasPho) photoPane.fitAll(true);
-    if (sel.length) zoomVisibleToSel(true);
+    if (sel.length && opt('optAuto')) zoomVisibleToSel(true);
   });
 }
 document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => {
@@ -906,6 +913,26 @@ function renderAll() {
   document.querySelectorAll('#list div').forEach(d => d.classList.toggle('sel', sel.includes(d.dataset.ref)));
 }
 
+function syncSchPageForSel() {
+  if (!schPane || !D.schematic || !sel.length) return [];
+  let curHits = [];
+  sel.forEach(r => (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) curHits.push(it.b); }));
+  if (!curHits.length) {
+    let targetPage = schPage;
+    for (const r of sel) {
+      const arr = D.schematic.items[r];
+      if (arr && arr.length) { targetPage = arr[0].p; break; }
+    }
+    if (targetPage !== schPage) {
+      const prev = D.schematic.pages[schPage], next = D.schematic.pages[targetPage];
+      setSchPage(targetPage, prev.w !== next.w || prev.h !== next.h);
+      curHits = [];
+      sel.forEach(r => (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) curHits.push(it.b); }));
+    }
+  }
+  return curHits;
+}
+
 function zoomVisibleToSel(instant = false) {
   if (!sel.length) return;
   const boxes = sel.map(r => byRef[r].bbox);
@@ -917,18 +944,7 @@ function zoomVisibleToSel(instant = false) {
     photoPane.fitBox(unionBox(pbs), m, 6, instant);
   }
   if (activeViews.has('sch') && schPane && D.schematic) {
-    let targetPage = schPage;
-    let curHits = [];
-    sel.forEach(r => (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) curHits.push(it.b); }));
-    if (!curHits.length) {
-      for (const r of sel) {
-        const arr = D.schematic.items[r];
-        if (arr && arr.length) { targetPage = arr[0].p; break; }
-      }
-      if (targetPage !== schPage) setSchPage(targetPage, true);
-      curHits = [];
-      sel.forEach(r => (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) curHits.push(it.b); }));
-    }
+    const curHits = syncSchPageForSel();
     if (curHits.length) schPane.fitBox(unionBox(curHits), sel.length === 1 ? 0.32 : 0.1, 4.5, instant);
   }
 }
@@ -940,10 +956,11 @@ function setSel(refs, {fit = opt('optAuto'), status, autoSide = opt('optAutoSide
     if (sides.size === 1) {
       const wantBot = sides.has('B');
       if (wantBot !== mirror || singleMode !== 0) {
-        applySideAndMode(wantBot, 0, wantBot !== mirror);
+        applySideAndMode(wantBot, 0, false);
       }
     }
   }
+  if (activeViews.has('sch') && !fit) syncSchPageForSel();
   renderAll(); renderCards();
   $('#status').textContent = status ?? (refs.length ? t('nHl', refs.length) : ($('#q').value.trim() ? t('notFound') : ''));
   if (fit && refs.length) zoomVisibleToSel(false);
@@ -953,7 +970,7 @@ function setSel(refs, {fit = opt('optAuto'), status, autoSide = opt('optAutoSide
 function selectFromPane(c, srcId) {
   $('#q').value = c.ref;
   const label = srcId === 'layout' ? t('srcLayout') : srcId === 'photo' ? t('srcPhoto') : t('srcSch');
-  setSel([c._key], {fit: true, status: t('clickPick', c.ref, label)});
+  setSel([c._key], {fit: opt('optAuto'), status: t('clickPick', c.ref, label)});
 }
 
 const norm = x => (x || '').toUpperCase().replace(/[µμ]/g, 'U').replace(/Ω/g, '').replace(/\s+/g, ' ');
@@ -981,10 +998,10 @@ function resolve(q) {
   if (rest.length) comps.forEach(c => rest.every(x => c._hay.includes(x)) && out.add(c._key));
   return comps.filter(c => out.has(c._key)).map(c => c._key);
 }
-function runSearch(fit) {
+function runSearch() {
   const q = $('#q').value;
   if (!q.trim()) { setSel([], {fit: false}); return; }
-  setSel(resolve(q), {fit});
+  setSel(resolve(q), {fit: opt('optAuto')});
 }
 
 /* ================= 左侧卡片 / 联想 / 列表 / 外观 ================= */
@@ -1176,8 +1193,23 @@ $('#zfit').onclick = () => {
 };
 $('#zsel').onclick = () => sel.length && zoomVisibleToSel(false);
 
-function syncOpts() { for (const k in S.opts) if ($('#' + k)) $('#' + k).checked = !!S.opts[k]; }
-['optAutoSide', 'optDim', 'optCross', 'optAll', 'optAuto'].forEach(id => $('#' + id).onchange = e => { S.opts[id] = e.target.checked; save(); renderAll(); });
+function updateAutoZoomBtn() {
+  const on = !!S.opts.optAuto;
+  $('#bAutoZoom').textContent = on ? t('autoZoomOn') : t('autoZoomOff');
+  $('#bAutoZoom').classList.toggle('on', on);
+  $('#optAuto').checked = on;
+}
+function setAutoZoom(val) {
+  S.opts.optAuto = !!val;
+  updateAutoZoomBtn();
+  save();
+  if (S.opts.optAuto && sel.length) zoomVisibleToSel(false);
+}
+$('#bAutoZoom').onclick = () => setAutoZoom(!S.opts.optAuto);
+
+function syncOpts() { for (const k in S.opts) if ($('#' + k)) $('#' + k).checked = !!S.opts[k]; updateAutoZoomBtn(); }
+['optAutoSide', 'optDim', 'optCross', 'optAll'].forEach(id => $('#' + id).onchange = e => { S.opts[id] = e.target.checked; save(); renderAll(); });
+$('#optAuto').onchange = e => setAutoZoom(e.target.checked);
 $('#optMirror').onchange = e => applySideAndMode(e.target.checked, singleMode, true);
 
 window.addEventListener('keydown', e => {
@@ -1189,6 +1221,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape') clearAll();
   else if (e.key.toLowerCase() === 'f') $('#zfit').click();
   else if (e.key.toLowerCase() === 'b') applySideAndMode(!mirror, singleMode, true);
+  else if (e.key.toLowerCase() === 'z') setAutoZoom(!S.opts.optAuto);
 });
 window.addEventListener('resize', () => {
   if (activeViews.has('layout')) layoutPane.applyT();
@@ -1208,7 +1241,7 @@ function applyLang() {
   $('#srcinfo').textContent = `${t('src')}: ${D.sources.join(' + ')}`;
   $('#srcinfo').title = $('#srcinfo').textContent;
   if (D.photo) $('#photoTag').textContent = photoSide === 'bottom' ? t('photoBot') : t('photoTop');
-  buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); renderAll(); renderCards();
+  updateAutoZoomBtn(); buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); renderAll(); renderCards();
   if (sel.length) $('#status').textContent = t('nHl', sel.length);
 }
 $('#bLang').onclick = () => { S.lang = S.lang === 'en' ? 'zh' : 'en'; save(); applyLang(); };

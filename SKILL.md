@@ -74,5 +74,6 @@ Options:
 2. If any layer or origin alignment looks off (e.g. Gerber `[pnp]` warning about low match rate), verify that Gerber and Pick-and-Place were exported from the **same PCB revision and origin**.
 3. Tell the user the output HTML path and summarize key features:
    - Search by designator (`U1`), list (`U1 Q1 L1`), range (`R20-R30`), class (`TP`), or value/MPN (`0.1uF`)
-   - Click any component on the board for reverse lookup
+   - Auto-switch side & isolate layers on selection, `Shift+S` layer isolation cycle, `B` flip side, `Z` Auto-Zoom toggle (off by default for fixed-scale highlighting)
+   - Click any component on the board, schematic, or real photo for 3-way synchronized lookup
    - Switch PCB color themes (绿油/黑油/蓝油/红油/白油/紫油/纸面), customize per-layer/board/highlight colors (auto-saved in browser + JSON export/import), and toggle top/bottom mirrored view.
