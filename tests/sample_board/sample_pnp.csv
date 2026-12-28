@@ -1,0 +1,11 @@
+﻿Designator,Mid X,Mid Y,Layer,Rotation,Footprint,Comment
+U1,30.00mm,20.00mm,TopLayer,0,QFN-16_L4.0-W4.0-P0.65-BL-EP2.4,DEMO_CTRL
+R1,14.00mm,28.00mm,TopLayer,0,R0603,10k
+R2,14.00mm,23.00mm,TopLayer,0,R0603,1k
+C1,20.00mm,28.00mm,TopLayer,0,C0805,10uF
+C2,20.00mm,23.00mm,TopLayer,0,C0805,100nF
+LED1,44.00mm,28.00mm,TopLayer,0,LED_0603,Green
+J1,10.00mm,10.00mm,TopLayer,0,HDR-TH_4P-P2.54-V,PWR_IN
+U2,44.00mm,14.00mm,BottomLayer,0,SOIC-8_L4.9-W3.9-P1.27,LM358
+R3,32.00mm,10.00mm,BottomLayer,0,R0603,4.7k
+C3,38.00mm,10.00mm,BottomLayer,0,C0603,100nF

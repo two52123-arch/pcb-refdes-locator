@@ -1,0 +1,129 @@
+# -*- coding: utf-8 -*-
+"""pcb-refdes-locator：生成「PCB 位号搜索 → 高亮」离线 HTML 查看器。
+
+用法：
+  # 路径 A：Altium Smart PDF（含元件书签的 PCB 图层 PDF）
+  python build_viewer.py --altium-pdf BOARD_PCBlayers.pdf [--bom BOM.xlsx|BOM.csv|手册.pdf] -o out.html
+
+  # 路径 B：Gerber 压缩包/文件夹 + 坐标文件（嘉立创EDA / Altium / KiCad）
+  python build_viewer.py --gerber Gerber.zip --pnp 坐标文件.csv [--bom BOM.csv] -o out.html
+
+可选：--title 标题  --theme eda|green|black|blue|red|white|purple|paper  --lang zh|en  --px-per-mm 28
+"""
+import argparse
+import datetime
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from common import DEFAULT_ON, LAYER_KINDS, kind_base, mask_webp_data_url, nat_key, types_table  # noqa: E402
+
+THEMES = ["eda", "green", "black", "blue", "red", "white", "purple", "paper"]
+
+
+def build(args, log=print):
+    if args.altium_pdf:
+        import src_altium_pdf
+        board = src_altium_pdf.extract(args.altium_pdf, px_per_mm=args.px_per_mm or 28.35, log=log)
+        sources = [Path(args.altium_pdf).name]
+    else:
+        if not args.pnp:
+            raise SystemExit("Gerber 模式需要同时提供 --pnp 坐标文件")
+        import src_gerber
+        board = src_gerber.extract(args.gerber, args.pnp, px_per_mm=args.px_per_mm, log=log)
+        sources = [Path(args.gerber).name, Path(args.pnp).name]
+
+    bom = {}
+    if args.bom:
+        from bom import load_bom
+        for b in args.bom:
+            part = load_bom(b, log)
+            bom.update({k: v for k, v in part.items() if k not in bom})
+            sources.append(Path(b).name)
+
+    comps = sorted(board["components"], key=lambda c: nat_key(c["ref"]))
+    for c in comps:
+        rec = bom.get(c["ref"].upper())
+        if rec:
+            c["bom"] = rec
+        elif c.get("pnp"):
+            c["bom"] = {k2: c["pnp"][k1] for k1, k2 in (("val", "value"), ("fp", "pkg")) if c["pnp"].get(k1)}
+            c["bom"]["_fromPnp"] = True
+        c.pop("pnp", None)
+
+    layers = []
+    total = 0
+    for L in board["layers"]:
+        src, size = mask_webp_data_url(L["image"])
+        total += size
+        kb = kind_base(L["kind"])
+        zh, en = LAYER_KINDS.get(kb, LAYER_KINDS["other"])
+        if kb == "inner":
+            n = L["kind"][5:] or "1"
+            zh, en = f"内层铜 {n}", f"Inner Copper {n}"
+        layers.append({"id": L["id"], "kind": L["kind"], "base": kb, "zh": zh, "en": en, "file": L["name"],
+                       "on": kb in DEFAULT_ON, "src": src})
+        log(f"[layer] {L['id']:10s} {L['image'].width}x{L['image'].height}  {size / 1024:.0f} KB  ({L['name']})")
+
+    if bom:
+        missing = [c["ref"] for c in comps if c["ref"].upper() not in bom]
+        extra = sorted(set(bom) - {c["ref"].upper() for c in comps}, key=nat_key)
+        log(f"[bom] 已匹配 {len(comps) - len(missing)}/{len(comps)}；PCB 有但 BOM 无：{len(missing)}；BOM 有但 PCB 无：{len(extra)}"
+            + (f"（{', '.join(extra[:15])}{' …' if len(extra) > 15 else ''}）" if extra else ""))
+
+    data = {
+        "app": "pcb-refdes-locator",
+        "title": args.title or board.get("title") or Path(sources[0]).stem,
+        "sourceType": board["sourceType"],
+        "sources": sources,
+        "generated": datetime.date.today().isoformat(),
+        "clip": [round(v, 3) for v in board["clip"]],
+        "outline": [round(v, 3) for v in board["outline"]],
+        "coordMode": board["coordMode"],
+        "layers": layers,
+        "types": types_table(comps),
+        "components": comps,
+        "defaults": {"theme": args.theme, "lang": args.lang},
+    }
+    tpl = (HERE / "viewer_template.html").read_text(encoding="utf-8")
+    html = tpl.replace("/*__DATA__*/null", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    html = html.replace("__TITLE__", data["title"].replace("<", "&lt;"))
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+
+    sides = {}
+    for c in comps:
+        sides[c["side"]] = sides.get(c["side"], 0) + 1
+    summary = {
+        "output": str(out), "sizeMB": round(out.stat().st_size / 1048576, 2), "components": len(comps),
+        "withPads": sum(1 for c in comps if c["pads"]), "sides": sides, "layers": [l["id"] for l in layers],
+        "withBom": sum(1 for c in comps if c.get("bom") and not c["bom"].get("_fromPnp")),
+    }
+    log("[done] " + json.dumps(summary, ensure_ascii=False))
+    if board.get("_tmp"):
+        board["_tmp"].cleanup()
+    return summary
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="生成 PCB 位号搜索高亮 HTML（Altium Smart PDF 或 Gerber + 坐标文件）")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--altium-pdf", help="Altium Smart PDF（PCB 图层打印，需含元件书签）")
+    src.add_argument("--gerber", help="Gerber 压缩包 .zip 或解压后的文件夹")
+    ap.add_argument("--pnp", help="坐标文件（Pick and Place，CSV/TXT/XLSX），Gerber 模式必填")
+    ap.add_argument("--bom", action="append", help="BOM（CSV/XLSX/PDF），可多次指定")
+    ap.add_argument("-o", "--output", required=True, help="输出 HTML 路径")
+    ap.add_argument("--title", help="页面标题")
+    ap.add_argument("--theme", default="eda", choices=THEMES, help="默认配色方案")
+    ap.add_argument("--lang", default="zh", choices=["zh", "en"], help="默认界面语言")
+    ap.add_argument("--px-per-mm", type=float, help="图层图片分辨率（像素/毫米）")
+    args = ap.parse_args(argv)
+    build(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · PCB 位号定位</title>
+<style>
+:root{
+  --bg:#0f1720; --panel:#151f2b; --panel2:#1b2836; --line:#2a3a4c; --text:#dbe6f0; --muted:#8aa0b5;
+  --hl:#00e0ff; --accent:#00e0ff; --accent2:#ffd23f; --board:#0d3b2c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--panel);color:var(--text);font:13px/1.45 "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;overflow:hidden}
+#app{display:flex;height:100%}
+#side{width:364px;min-width:364px;height:100%;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+#side header{padding:14px 16px 6px}
+#side h1{font-size:16px;margin:0 0 2px;font-weight:600;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .sub{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.searchwrap{position:relative;padding:6px 16px 4px}
+#q{width:100%;padding:10px 38px 10px 12px;border-radius:8px;border:1px solid var(--line);background:#0c131b;color:var(--text);font-size:15px;outline:none;font-family:Consolas,"Microsoft YaHei",monospace}
+#q:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,224,255,.15)}
+#clear{position:absolute;right:24px;top:12px;width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+#clear:hover{background:var(--panel2);color:var(--text)}
+#sugg{position:absolute;left:16px;right:16px;top:50px;z-index:20;background:#0c131b;border:1px solid var(--line);border-radius:8px;max-height:320px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#sugg div{padding:6px 10px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+#sugg div.on,#sugg div:hover{background:#13324a}
+#sugg b{font-family:Consolas,monospace;min-width:54px;color:var(--accent)}
+#sugg span{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{padding:2px 16px 8px;color:var(--muted);font-size:11.5px}
+.hint code{background:#0c131b;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:#bfe9ff}
+#status{padding:4px 16px 8px;font-size:12.5px;color:var(--accent2);min-height:24px}
+.scroll{flex:1;overflow:auto;padding:0 12px 12px}
+.sec{margin:6px 4px 10px}
+.sec h2{font-size:12px;color:var(--muted);font-weight:600;margin:12px 0 6px;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:#3d5873}
+.card.single{border-color:var(--accent)}
+.card .top{display:flex;align-items:center;gap:8px}
+.card .ref{font:700 18px Consolas,monospace;color:var(--accent)}
+.badge{font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.T{color:#ff9d8f;border-color:#6b3a33}.badge.B{color:#8fc0ff;border-color:#2f4b70}.badge.THT{color:#a7f0a1;border-color:#35603a}
+.card .val{margin-left:auto;font-weight:600;color:#fff;text-align:right}
+.card table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+.card td{padding:2px 0;vertical-align:top;word-break:break-all}
+.card td:first-child{color:var(--muted);width:72px;white-space:nowrap;word-break:normal}
+.card .mini{color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card a{color:#7fd6ff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#0c131b;color:var(--text);border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip i{font-style:normal;color:var(--muted);margin-left:4px}
+.list{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.list div{font:12px Consolas,monospace;padding:3px 4px;border-radius:5px;background:#0c131b;border:1px solid transparent;cursor:pointer;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list div:hover{border-color:var(--accent)}
+.list div.sel{background:#0b4157;border-color:var(--accent);color:#fff}
+.list div.nobom{color:#6d8296}
+.row{display:grid;grid-template-columns:18px 1fr 30px 74px;gap:6px;align-items:center;padding:3px 0;font-size:12px}
+.row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.app{grid-template-columns:1fr 30px 74px}
+input[type=color]{width:30px;height:22px;border:1px solid var(--line);border-radius:4px;padding:0;background:none;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:2px}input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
+input[type=range]{width:74px;accent-color:var(--accent)}
+select{background:#0c131b;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12.5px}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.theme{border:2px solid transparent;border-radius:8px;padding:4px;cursor:pointer;background:#0c131b;text-align:center;font-size:11.5px}
+.theme.on{border-color:var(--accent)}
+.theme .sw{height:26px;border-radius:5px;position:relative;overflow:hidden;margin-bottom:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.theme .sw i{position:absolute;border-radius:2px}
+.theme .sw i.cu{left:5px;top:5px;width:22px;height:8px}
+.theme .sw i.cu2{left:12px;top:15px;width:10px;height:6px}
+.theme .sw i.pad{right:6px;top:6px;width:7px;height:7px;border-radius:50%}
+.theme .sw i.silk{right:16px;bottom:5px;width:16px;height:2px}
+.opts label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12.5px;cursor:pointer}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+button.b{background:#0c131b;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+button.b:hover{border-color:var(--accent)}
+.modified{color:var(--accent2);font-size:11px;font-weight:400}
+#view{flex:1;position:relative;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none}
+#view.drag{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#boardbg{position:absolute;inset:0;background:var(--board);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 40px rgba(0,0,0,.45)}
+.lyr{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
+#ov{position:absolute;inset:0;overflow:visible;pointer-events:none}
+#ov .dim{fill:#000}
+#ov .all{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1px;vector-effect:non-scaling-stroke}
+#ov .hl{fill:var(--hl);fill-opacity:.10;stroke:var(--hl);stroke-width:2.5px;vector-effect:non-scaling-stroke;animation:pulse 1.1s ease-in-out infinite}
+#ov .pad{fill:var(--hl);fill-opacity:.55;stroke:var(--hl);stroke-width:1px;vector-effect:non-scaling-stroke}
+#ov .lbl{fill:var(--accent2);fill-opacity:.15;stroke:var(--accent2);stroke-width:1.5px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+#ov .hov{fill:rgba(255,255,255,.08);stroke:#fff;stroke-width:1.5px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+#ov .cross{stroke:var(--hl);stroke-opacity:.6;stroke-width:1px;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+@keyframes pulse{0%,100%{stroke-opacity:1;stroke-width:2.5px}50%{stroke-opacity:.35;stroke-width:5px}}
+#tip{position:absolute;pointer-events:none;background:rgba(10,16,24,.94);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;display:none;z-index:10;max-width:340px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#tip b{font-family:Consolas,monospace;color:var(--accent);font-size:14px}
+#zoombar{position:absolute;right:14px;top:14px;display:flex;gap:6px;z-index:5}
+#zoombar button{min-width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(21,31,43,.92);color:var(--text);font-size:15px;cursor:pointer;padding:0 8px}
+#zoombar button:hover{border-color:var(--accent)}
+#zoomlbl{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:12px;background:rgba(21,31,43,.85);padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+#viewtag{position:absolute;left:14px;top:14px;color:var(--muted);font-size:12px;background:rgba(21,31,43,.85);padding:4px 9px;border-radius:6px;border:1px solid var(--line)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a3a4c;border-radius:6px}::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header>
+      <h1 id="ttl"></h1>
+      <div class="sub" id="srcinfo"></div>
+    </header>
+    <div class="searchwrap">
+      <input id="q" autocomplete="off" spellcheck="false" data-i18n-ph="ph">
+      <button id="clear" data-i18n-title="clearTip">×</button>
+      <div id="sugg"></div>
+    </div>
+    <div class="hint" data-i18n-html="hint"></div>
+    <div id="status"></div>
+    <div class="scroll">
+      <div class="sec" id="cardsec" style="display:none"><h2><span data-i18n="results"></span><span id="cnt"></span></h2><div id="cards"></div></div>
+      <div class="sec"><h2 data-i18n="byType"></h2><div class="chips" id="chips"></div></div>
+      <div class="sec"><h2><span data-i18n="allRefs"></span><span id="total"></span></h2><div class="list" id="list"></div></div>
+
+      <div class="sec"><h2><span><span data-i18n="appearance"></span> <span class="modified" id="modTag"></span></span></h2>
+        <div class="themes" id="themes"></div>
+        <div class="row app"><span data-i18n="boardColor"></span><input type="color" id="cBoard"><span></span></div>
+        <div class="row app"><span data-i18n="bgColor"></span><input type="color" id="cBg"><span></span></div>
+        <div class="row app"><span data-i18n="hlColor"></span><input type="color" id="cHl"><span></span></div>
+        <div class="row app"><span data-i18n="dimLevel"></span><span></span><input type="range" id="rDim" min="0" max="0.9" step="0.02"></div>
+      </div>
+      <div class="sec"><h2 data-i18n="layers"></h2><div id="layers"></div>
+        <div class="btnrow">
+          <button class="b" data-preset="top" data-i18n="pTop"></button>
+          <button class="b" data-preset="bot" data-i18n="pBot"></button>
+          <button class="b" data-preset="silk" data-i18n="pSilk"></button>
+          <button class="b" data-preset="all" data-i18n="pAll"></button>
+        </div>
+        <div class="btnrow">
+          <button class="b" id="bExport" data-i18n="exportCfg"></button>
+          <button class="b" id="bImport" data-i18n="importCfg"></button>
+          <button class="b" id="bReset" data-i18n="resetCfg"></button>
+          <input type="file" id="fImport" accept=".json,application/json" style="display:none">
+        </div>
+      </div>
+      <div class="sec opts"><h2 data-i18n="options"></h2>
+        <label><input type="checkbox" id="optDim"> <span data-i18n="oDim"></span></label>
+        <label><input type="checkbox" id="optCross"> <span data-i18n="oCross"></span></label>
+        <label><input type="checkbox" id="optAll"> <span data-i18n="oAll"></span></label>
+        <label><input type="checkbox" id="optMirror"> <span data-i18n="oMirror"></span></label>
+        <label><input type="checkbox" id="optAuto"> <span data-i18n="oAuto"></span></label>
+      </div>
+    </div>
+  </aside>
+  <main id="view">
+    <div id="stage"><div id="boardbg"></div><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="viewtag"></div>
+    <div id="zoombar"><button id="bLang" title="中文 / English">EN</button><button id="zin">+</button><button id="zout">−</button><button id="zfit" data-i18n-title="fitTip">⤢</button><button id="zsel" data-i18n-title="selTip">◎</button></div>
+    <div id="zoomlbl"></div>
+    <div id="tip"></div>
+  </main>
+</div>
+<script>
+const D = /*__DATA__*/null;
+/* ================= 文案 ================= */
+const STR = {
+  zh: {
+    ph: '输入位号，例如 U1、Q3、C5 …', clearTip: '清除 (Esc)',
+    hint: '多个位号用空格/逗号分隔 · 范围 <code>R20-R30</code> · 整类 <code>TP</code> / <code>Q</code> · 按值/料号 <code>0.1uF</code> · 点击板子任意器件可反查 · <code>/</code> 聚焦搜索',
+    results: '搜索结果', byType: '按类别', allRefs: '全部位号', appearance: '外观配色', layers: '图层', options: '选项',
+    boardColor: '板底颜色', bgColor: '背景颜色', hlColor: '高亮颜色', dimLevel: '压暗程度', modified: '（已修改，自动保存）',
+    pTop: '顶面视图', pBot: '底面视图', pSilk: '仅丝印', pAll: '全部图层',
+    exportCfg: '导出配色', importCfg: '导入配色', resetCfg: '恢复默认',
+    oDim: '高亮时压暗其它区域', oCross: '显示定位十字线', oAll: '显示全部器件外框', oMirror: '从底面看（左右镜像）', oAuto: '搜索后自动缩放到器件',
+    fitTip: '适应整板 (F)', selTip: '缩放到选中',
+    viewTop: '顶面视图（从板顶看）', viewBot: '底面视图（镜像，从板底看）',
+    zoom: (p) => `缩放 ${p}%（相对 1:1 实物）`, nHl: (n) => `已高亮 ${n} 个器件`, notFound: '未找到匹配的位号 / 值 / 料号',
+    clickPick: (r) => `点击反查：${r}`, nUnit: '个', more: (n) => `… 其余 ${n} 个已在板上高亮`,
+    side: {T: '顶面贴片', B: '底面贴片', THT: '通孔'},
+    noBom: 'BOM 未列出（DNP/未贴装或机械件）', noBomLong: 'BOM 未列出（多为 DNP 未贴装、或机械/标识类器件）',
+    kValue: '值', kPn: '料号', kMfr: '厂商', kDesc: '描述', kPkg: '封装', kSup: '供应商编号', kItem: '同料号', item: (i, q) => `BOM 第 ${i} 项，共 ${q} 个`,
+    kPads: '焊盘数', kPos: '中心坐标', kSize: '尺寸', kRot: '旋转', posLL: '相对板框左下角', posAbs: 'EDA 原始坐标', sizeNote: '（焊盘范围）',
+    fromPnp: '来自坐标文件', src: '数据源', importOk: '配色已导入', importBad: '不是有效的配色文件', resetOk: '已恢复默认配色',
+  },
+  en: {
+    ph: 'Designator, e.g. U1, Q3, C5 …', clearTip: 'Clear (Esc)',
+    hint: 'Separate with space/comma · range <code>R20-R30</code> · class <code>TP</code> / <code>Q</code> · value/part <code>0.1uF</code> · click the board to identify · <code>/</code> to search',
+    results: 'Results', byType: 'By type', allRefs: 'All designators', appearance: 'Appearance', layers: 'Layers', options: 'Options',
+    boardColor: 'Board color', bgColor: 'Background', hlColor: 'Highlight', dimLevel: 'Dimming', modified: '(modified, auto-saved)',
+    pTop: 'Top view', pBot: 'Bottom view', pSilk: 'Silk only', pAll: 'All layers',
+    exportCfg: 'Export colors', importCfg: 'Import colors', resetCfg: 'Reset',
+    oDim: 'Dim everything else', oCross: 'Show crosshair', oAll: 'Show all component boxes', oMirror: 'View from bottom (mirror)', oAuto: 'Auto-zoom to result',
+    fitTip: 'Fit board (F)', selTip: 'Zoom to selection',
+    viewTop: 'Top view (from component side)', viewBot: 'Bottom view (mirrored)',
+    zoom: (p) => `Zoom ${p}% (vs. 1:1 real size)`, nHl: (n) => `${n} highlighted`, notFound: 'No matching designator / value / part',
+    clickPick: (r) => `Picked: ${r}`, nUnit: '', more: (n) => `… ${n} more highlighted on board`,
+    side: {T: 'Top SMD', B: 'Bottom SMD', THT: 'Through-hole'},
+    noBom: 'Not in BOM (DNP or mechanical)', noBomLong: 'Not in BOM (usually DNP, mechanical or marking)',
+    kValue: 'Value', kPn: 'Part No.', kMfr: 'Mfr', kDesc: 'Desc.', kPkg: 'Package', kSup: 'Supplier #', kItem: 'Same part', item: (i, q) => `BOM item ${i}, qty ${q}`,
+    kPads: 'Pads', kPos: 'Center', kSize: 'Size', kRot: 'Rotation', posLL: 'from board lower-left', posAbs: 'EDA coordinates', sizeNote: ' (pad extent)',
+    fromPnp: 'from pick & place', src: 'Source', importOk: 'Colors imported', importBad: 'Not a valid color file', resetOk: 'Colors reset',
+  }
+};
+/* ================= 配色方案 ================= */
+const realOp = {top_cu: 1, bot_cu: .85, inner: .6, top_mask: 1, bot_mask: 1, top_paste: .9, bot_paste: .9, top_silk: 1, bot_silk: 1, drill: 1, outline: 1};
+const mk = (board, bg, hl, cu, cu2, mask, silk, silk2, drill, outline, extra = {}) => ({board, bg, hl, op: realOp,
+  colors: Object.assign({top_cu: cu, bot_cu: cu2, inner: cu2, top_mask: mask, bot_mask: mask, top_paste: '#c4c4c4', bot_paste: '#aaaaaa', top_silk: silk, bot_silk: silk2, drill, outline, other: '#bbbbbb'}, extra)});
+const THEMES = {
+  eda:    {zh: 'EDA 深色', en: 'EDA dark', board: '#0d3b2c', bg: '#0f1720', hl: '#00e0ff',
+           op: {top_cu: .55, bot_cu: .55, inner: .5, top_mask: .8, bot_mask: .8, top_paste: .8, bot_paste: .8, top_silk: 1, bot_silk: 1, drill: .9, outline: 1},
+           colors: {top_cu: '#d4483b', bot_cu: '#3b78d4', inner: '#c58b3c', top_mask: '#e0b040', bot_mask: '#b48ce0', top_paste: '#9aa4ad', bot_paste: '#7f8a94', top_silk: '#f4f4f4', bot_silk: '#f2d35b', drill: '#7fe07f', outline: '#e8e8e8', other: '#bbbbbb'}},
+  green:  Object.assign(mk('#0a5530', '#0e1a14', '#00e5ff', '#2f8f52', '#236f3f', '#d8b45a', '#ffffff', '#e8e8e8', '#0b0b0b', '#f0c000'), {zh: '绿油', en: 'Green'}),
+  black:  Object.assign(mk('#161616', '#0b0b0b', '#00e5ff', '#3d3d3d', '#2e2e2e', '#d4af37', '#ffffff', '#dcdcdc', '#5a5a5a', '#d0d0d0'), {zh: '黑油', en: 'Black'}),
+  blue:   Object.assign(mk('#0b3a8a', '#0a1630', '#ffd23f', '#2e66c6', '#2552a6', '#d8b45a', '#ffffff', '#e8e8e8', '#061430', '#f0c000'), {zh: '蓝油', en: 'Blue'}),
+  red:    Object.assign(mk('#8a1116', '#200a0b', '#00e5ff', '#b8262e', '#9b1d24', '#d8b45a', '#ffffff', '#ececec', '#260405', '#f0c000'), {zh: '红油', en: 'Red'}),
+  white:  Object.assign(mk('#f3f3ee', '#d5dbe1', '#0077ff', '#dfdfd4', '#d0d0c4', '#c9a548', '#111111', '#444444', '#555555', '#666666'), {zh: '白油', en: 'White'}),
+  purple: Object.assign(mk('#4a1c6e', '#170a22', '#00e5ff', '#6c3b98', '#5a2f82', '#d8b45a', '#ffffff', '#e8e8e8', '#12051c', '#f0c000'), {zh: '紫油', en: 'Purple'}),
+  paper:  {zh: '纸面', en: 'Paper', board: '#ffffff', bg: '#e9edf1', hl: '#0077ff',
+           op: {top_cu: .6, bot_cu: .6, inner: .5, top_mask: .8, bot_mask: .8, top_paste: .7, bot_paste: .7, top_silk: 1, bot_silk: 1, drill: 1, outline: 1},
+           colors: {top_cu: '#e8a59b', bot_cu: '#9bb8e8', inner: '#e0c08a', top_mask: '#f0d890', bot_mask: '#d8c4f0', top_paste: '#cccccc', bot_paste: '#bbbbbb', top_silk: '#111111', bot_silk: '#8a6d00', drill: '#666666', outline: '#000000', other: '#888888'}},
+};
+
+/* ================= 设置（localStorage） ================= */
+const KEY = 'pcb-refdes-locator:v1';
+const BOARD_KEY = KEY + ':board:' + D.title;
+const DEFAULT_S = () => ({theme: THEMES[D.defaults?.theme] ? D.defaults.theme : 'eda', lang: D.defaults?.lang || 'zh', colors: {}, opacity: {}, board: null, bg: null, hl: null, dim: .62,
+  opts: {optDim: true, optCross: true, optAll: false, optAuto: true}});
+let S = DEFAULT_S(), V = {vis: {}, mirror: false};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+try { Object.assign(V, JSON.parse(localStorage.getItem(BOARD_KEY) || '{}')); } catch (e) {}
+if (!THEMES[S.theme]) S.theme = 'eda';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(BOARD_KEY, JSON.stringify(V)); } catch (e) {} };
+const T = () => THEMES[S.theme];
+const t = (k, ...a) => { const v = (STR[S.lang] || STR.zh)[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
+const colorOf = base => S.colors[base] || T().colors[base] || T().colors.other;
+const opOf = base => S.opacity[base] ?? T().op[base] ?? 1;
+const isModified = () => Object.keys(S.colors).length || Object.keys(S.opacity).length || S.board || S.bg || S.hl;
+
+/* ================= 几何 ================= */
+const [CX, CY, CW, CH] = D.clip;
+const BO = D.outline;
+const BASE = 1400 / CW;                   // stage px / mm
+const SW = CW * BASE, SH = CH * BASE;
+const $ = s => document.querySelector(s);
+const view = $('#view'), stage = $('#stage'), ov = $('#ov'), tip = $('#tip');
+const comps = D.components;
+const byRef = Object.fromEntries(comps.map(c => [c.ref.toUpperCase(), c]));
+const typeName = ty => (D.types[ty] || {})[S.lang] || ty;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
+ov.setAttribute('viewBox', `${CX} ${CY} ${CW} ${CH}`);
+ov.setAttribute('width', SW); ov.setAttribute('height', SH);
+ov.setAttribute('preserveAspectRatio', 'none');
+
+/* ================= 图层 ================= */
+const layerEls = {};
+D.layers.forEach(L => {
+  const el = document.createElement('div');
+  el.className = 'lyr';
+  el.style.webkitMaskImage = el.style.maskImage = `url(${L.src})`;
+  stage.insertBefore(el, ov);
+  layerEls[L.id] = el;
+  if (V.vis[L.id] === undefined) V.vis[L.id] = L.on;
+});
+const Z_TOP = ['bot_silk', 'bot_paste', 'bot_mask', 'bot_cu', 'inner', 'top_cu', 'top_mask', 'top_paste', 'drill', 'other', 'top_silk', 'outline'];
+const Z_BOT = ['top_silk', 'top_paste', 'top_mask', 'top_cu', 'inner', 'bot_cu', 'bot_mask', 'bot_paste', 'drill', 'other', 'bot_silk', 'outline'];
+let mirror = !!V.mirror;
+function applyAppearance() {
+  const r = document.documentElement.style;
+  r.setProperty('--board', S.board || T().board);
+  r.setProperty('--bg', S.bg || T().bg);
+  r.setProperty('--hl', S.hl || T().hl);
+  const order = mirror ? Z_BOT : Z_TOP;
+  D.layers.forEach(L => {
+    const el = layerEls[L.id];
+    el.style.display = V.vis[L.id] ? '' : 'none';
+    el.style.background = colorOf(L.base);
+    el.style.opacity = opOf(L.base);
+    el.style.zIndex = 1 + order.indexOf(L.base);
+  });
+  ov.style.zIndex = 50;
+  $('#viewtag').textContent = mirror ? t('viewBot') : t('viewTop');
+  $('#modTag').textContent = isModified() ? t('modified') : '';
+  $('#cBoard').value = S.board || T().board; $('#cBg').value = S.bg || T().bg; $('#cHl').value = S.hl || T().hl;
+  $('#rDim').value = S.dim;
+  document.querySelectorAll('.theme').forEach(el => el.classList.toggle('on', el.dataset.k === S.theme));
+  save();
+}
+function buildThemes() {
+  $('#themes').innerHTML = Object.entries(THEMES).map(([k, th]) =>
+    `<div class="theme" data-k="${k}" title="${th[S.lang]}"><div class="sw" style="background:${th.board}"><i class="cu" style="background:${th.colors.top_cu}"></i><i class="cu2" style="background:${th.colors.top_cu}"></i><i class="pad" style="background:${th.colors.top_mask}"></i><i class="silk" style="background:${th.colors.top_silk}"></i></div>${th[S.lang]}</div>`).join('');
+  document.querySelectorAll('.theme').forEach(el => el.onclick = () => {
+    S.theme = el.dataset.k; S.colors = {}; S.opacity = {}; S.board = S.bg = S.hl = null;
+    buildLayerPanel(); applyAppearance(); render();
+  });
+}
+function buildLayerPanel() {
+  const box = $('#layers'); box.innerHTML = '';
+  const order = Z_TOP.slice().reverse();
+  D.layers.slice().sort((a, b) => order.indexOf(a.base) - order.indexOf(b.base)).forEach(L => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.title = L.file || '';
+    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span>${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L.base)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L.base)}">`;
+    const [cb, , col, rng] = row.children;
+    cb.onchange = () => { V.vis[L.id] = cb.checked; applyAppearance(); };
+    col.oninput = () => { S.colors[L.base] = col.value; syncSameBase(L, 'color', col.value); applyAppearance(); };
+    rng.oninput = () => { S.opacity[L.base] = +rng.value; syncSameBase(L, 'op', rng.value); applyAppearance(); };
+    row.dataset.base = L.base;
+    box.appendChild(row);
+  });
+}
+function syncSameBase(L, what, v) {
+  document.querySelectorAll(`#layers .row[data-base="${L.base}"]`).forEach(r => { r.children[what === 'color' ? 2 : 3].value = v; });
+}
+$('#cBoard').oninput = e => { S.board = e.target.value; applyAppearance(); };
+$('#cBg').oninput = e => { S.bg = e.target.value; applyAppearance(); };
+$('#cHl').oninput = e => { S.hl = e.target.value; applyAppearance(); };
+$('#rDim').oninput = e => { S.dim = +e.target.value; applyAppearance(); render(); };
+function preset(name) {
+  const has = b => D.layers.some(L => L.base === b);
+  D.layers.forEach(L => {
+    const b = L.base;
+    V.vis[L.id] = name === 'all' ? !['top_paste', 'bot_paste', 'other'].includes(b)
+      : name === 'top' ? ['top_cu', 'top_silk', 'outline'].includes(b)
+      : name === 'bot' ? ['bot_cu', 'bot_silk', 'outline'].includes(b)
+      : ['top_silk', 'outline'].includes(b);
+  });
+  if (name === 'all' && has('top_cu') && has('bot_cu')) D.layers.forEach(L => { if (L.base === 'inner') V.vis[L.id] = false; });
+  setMirror(name === 'bot');
+  buildLayerPanel(); applyAppearance(); render();
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => preset(b.dataset.preset));
+/* 导出 / 导入 / 恢复 */
+$('#bExport').onclick = () => {
+  const bases = [...new Set(Object.keys(T().colors).concat(D.layers.map(L => L.base)))];
+  const cfg = {app: 'pcb-refdes-locator', type: 'colors', version: 1, theme: S.theme,
+    board: S.board || T().board, bg: S.bg || T().bg, hl: S.hl || T().hl, dim: S.dim,
+    colors: Object.fromEntries(bases.map(b => [b, colorOf(b)])), opacity: Object.fromEntries(bases.map(b => [b, opOf(b)]))};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], {type: 'application/json'}));
+  a.download = `pcb-colors-${S.theme}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#bImport').onclick = () => $('#fImport').click();
+$('#fImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const cfg = JSON.parse(await f.text());
+    if (cfg.app !== 'pcb-refdes-locator' || !cfg.colors) throw 0;
+    S.theme = THEMES[cfg.theme] ? cfg.theme : S.theme;
+    S.colors = cfg.colors || {}; S.opacity = cfg.opacity || {};
+    S.board = cfg.board || null; S.bg = cfg.bg || null; S.hl = cfg.hl || null; if (cfg.dim != null) S.dim = +cfg.dim;
+    buildLayerPanel(); applyAppearance(); render(); $('#status').textContent = t('importOk');
+  } catch (err) { $('#status').textContent = t('importBad'); }
+};
+$('#bReset').onclick = () => {
+  const lang = S.lang; S = DEFAULT_S(); S.lang = lang;
+  V.vis = Object.fromEntries(D.layers.map(L => [L.id, L.on]));
+  setMirror(false); syncOpts(); buildLayerPanel(); applyAppearance(); render(); $('#status').textContent = t('resetOk');
+};
+
+/* ================= 视图变换 ================= */
+let tx = 0, ty = 0, s = 1, anim = null;
+function applyT() {
+  stage.style.transform = `translate(${tx}px,${ty}px) scale(${s})` + (mirror ? ` translate(${SW}px,0) scale(-1,1)` : '');
+  $('#zoomlbl').textContent = t('zoom', (s * BASE / (96 / 25.4) * 100).toFixed(0));
+}
+const minS = () => Math.min(view.clientWidth / SW, view.clientHeight / SH) * 0.5;
+const MAXS = () => 40 / BASE * 6;          // 约 40 屏幕像素/mm × 6
+function pdf2local(x, y) { let lx = (x - CX) * BASE; if (mirror) lx = SW - lx; return [lx, (y - CY) * BASE]; }
+function screen2pdf(X, Y) { let lx = (X - tx) / s; if (mirror) lx = SW - lx; return [lx / BASE + CX, (Y - ty) / s / BASE + CY]; }
+function animateTo(ntx, nty, ns, ms = 380) {
+  cancelAnimationFrame(anim);
+  const t0 = performance.now(), a = {tx, ty, s};
+  const step = now => {
+    let k = Math.min(1, (now - t0) / ms); k = 1 - Math.pow(1 - k, 3);
+    const sc = a.s * Math.pow(ns / a.s, k);
+    const vw = view.clientWidth / 2, vh = view.clientHeight / 2;
+    const c0x = (vw - a.tx) / a.s, c0y = (vh - a.ty) / a.s, c1x = (vw - ntx) / ns, c1y = (vh - nty) / ns;
+    const cx = c0x + (c1x - c0x) * k, cy = c0y + (c1y - c0y) * k;
+    s = sc; tx = vw - cx * s; ty = vh - cy * s; applyT();
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function fitBox(b, margin = 0.25, maxPxPerMm = 55, instant = false) {
+  const [ax, ay] = pdf2local(b[0], b[1]), [bx, by] = pdf2local(b[2], b[3]);
+  const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by);
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const w = Math.max(x1 - x0, 1), h = Math.max(y1 - y0, 1);
+  let ns = Math.min(vw * (1 - margin * 2) / w, vh * (1 - margin * 2) / h);
+  ns = Math.max(minS(), Math.min(maxPxPerMm / BASE, ns));
+  const ntx = vw / 2 - ns * (x0 + x1) / 2, nty = vh / 2 - ns * (y0 + y1) / 2;
+  if (instant) { s = ns; tx = ntx; ty = nty; applyT(); } else animateTo(ntx, nty, ns);
+}
+const fitAll = instant => fitBox([CX, CY, CX + CW, CY + CH], 0.03, 1e9, instant);
+function zoomAt(X, Y, f) {
+  const ns = Math.max(minS(), Math.min(MAXS(), s * f)); f = ns / s;
+  tx = X - (X - tx) * f; ty = Y - (Y - ty) * f; s = ns; applyT();
+}
+function setMirror(m) { mirror = m; V.mirror = m; $('#optMirror').checked = m; applyAppearance(); applyT(); fitAll(true); }
+
+/* ================= 选择 & 渲染 ================= */
+let sel = [], hover = null;
+const opt = id => $('#' + id).checked;
+const expand = (b, m) => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
+const rectEl = (b, cls) => `<rect class="${cls}" x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="0.12"/>`;
+const unionBox = list => list.reduce((u, c) => [Math.min(u[0], c.bbox[0]), Math.min(u[1], c.bbox[1]), Math.max(u[2], c.bbox[2]), Math.max(u[3], c.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
+function render() {
+  let h = '';
+  if (opt('optAll')) comps.forEach(c => h += rectEl(expand(c.bbox, 0.1), 'all'));
+  const Sel = sel.map(r => byRef[r]);
+  if (Sel.length) {
+    if (opt('optDim') && S.dim > 0) {
+      let d = `M${CX - 20} ${CY - 20}h${CW + 40}v${CH + 40}h${-CW - 40}Z`;
+      Sel.forEach(c => { const b = expand(c.bbox, 0.5); d += `M${b[0]} ${b[1]}H${b[2]}V${b[3]}H${b[0]}Z`; });
+      h += `<path class="dim" fill-opacity="${S.dim}" fill-rule="evenodd" d="${d}"/>`;
+    }
+    if (opt('optCross') && Sel.length <= 3) Sel.forEach(c => {
+      const b = c.bbox, mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, g = 0.5;
+      h += `<line class="cross" x1="${CX}" y1="${my}" x2="${b[0] - g}" y2="${my}"/><line class="cross" x1="${b[2] + g}" y1="${my}" x2="${CX + CW}" y2="${my}"/>`;
+      h += `<line class="cross" x1="${mx}" y1="${CY}" x2="${mx}" y2="${b[1] - g}"/><line class="cross" x1="${mx}" y1="${b[3] + g}" x2="${mx}" y2="${CY + CH}"/>`;
+    });
+    Sel.forEach(c => {
+      if (c.label) h += rectEl(expand(c.label, 0.1), 'lbl');
+      c.pads.forEach(p => h += rectEl(p.b, 'pad'));
+      h += rectEl(expand(c.bbox, 0.35), 'hl');
+    });
+  }
+  if (hover && !sel.includes(hover)) h += rectEl(expand(byRef[hover].bbox, 0.3), 'hov');
+  ov.innerHTML = h;
+  document.querySelectorAll('#list div').forEach(d => d.classList.toggle('sel', sel.includes(d.dataset.ref)));
+}
+
+/* ================= 搜索 ================= */
+const norm = x => (x || '').toUpperCase().replace(/[µμ]/g, 'U').replace(/Ω/g, '').replace(/\s+/g, ' ');
+comps.forEach(c => {
+  const b = c.bom || {};
+  c._key = c.ref.toUpperCase();
+  c._hay = norm([c.ref, (D.types[c.type] || {}).zh, (D.types[c.type] || {}).en, b.value, b.pn, b.mfr, b.desc, b.pkg, b.supplier].join(' | '));
+});
+const types = [...new Set(comps.map(c => c.type))];
+function resolve(q) {
+  const toks = norm(q).split(/[\s,，;；、]+/).filter(Boolean);
+  const out = new Set(), rest = [];
+  for (const tk of toks) {
+    if (byRef[tk]) { out.add(tk); continue; }
+    const m = tk.match(/^([A-Z]+)(\d+)[-~～]([A-Z]*)(\d+)$/);
+    if (m && (!m[3] || m[3] === m[1])) {
+      const a = +m[2], b = +m[4], lo = Math.min(a, b), hi = Math.max(a, b);
+      comps.forEach(c => { const mm = c._key.match(/^([A-Z]+)(\d+)$/); if (mm && mm[1] === m[1] && +mm[2] >= lo && +mm[2] <= hi) out.add(c._key); });
+      continue;
+    }
+    if (types.includes(tk)) { comps.forEach(c => c.type === tk && out.add(c._key)); continue; }
+    if (tk.endsWith('*')) { const p = tk.slice(0, -1); comps.forEach(c => c._key.startsWith(p) && out.add(c._key)); continue; }
+    rest.push(tk);
+  }
+  if (rest.length) comps.forEach(c => rest.every(x => c._hay.includes(x)) && out.add(c._key));
+  return comps.filter(c => out.has(c._key)).map(c => c._key);
+}
+function setSel(refs, {fit = opt('optAuto'), status} = {}) {
+  sel = refs;
+  render(); renderCards();
+  $('#status').textContent = status ?? (refs.length ? t('nHl', refs.length) : ($('#q').value.trim() ? t('notFound') : ''));
+  if (fit && refs.length) fitBox(unionBox(refs.map(r => byRef[r])), refs.length === 1 ? 0.3 : 0.08, refs.length === 1 ? 55 : 40);
+  history.replaceState(null, '', refs.length ? '#' + encodeURIComponent($('#q').value.trim()) : location.pathname + location.search);
+}
+function runSearch(fit) {
+  const q = $('#q').value;
+  if (!q.trim()) { setSel([], {fit: false}); return; }
+  setSel(resolve(q), {fit});
+}
+function coordText(c) {
+  let x, y, note;
+  if (D.coordMode === 'abs') {
+    [x, y] = c.center || [(c.bbox[0] + c.bbox[2]) / 2, -(c.bbox[1] + c.bbox[3]) / 2]; note = t('posAbs');
+  } else {
+    x = (c.bbox[0] + c.bbox[2]) / 2 - BO[0]; y = BO[3] - (c.bbox[1] + c.bbox[3]) / 2; note = t('posLL');
+  }
+  return `X ${x.toFixed(2)} mm, Y ${y.toFixed(2)} mm<br><span style="color:var(--muted)">${note}</span>`;
+}
+function supLink(sup) {
+  if (/^C\d{3,}$/i.test(sup)) return `<a href="https://so.szlcsc.com/global.html?k=${encodeURIComponent(sup)}" target="_blank" rel="noopener">${esc(sup)}</a>`;
+  return esc(sup);
+}
+function renderCards() {
+  const box = $('#cards'), sec = $('#cardsec');
+  if (!sel.length) { sec.style.display = 'none'; return; }
+  sec.style.display = ''; $('#cnt').textContent = sel.length + ' ' + t('nUnit');
+  const single = sel.length === 1, MAX = 60;
+  box.innerHTML = sel.slice(0, MAX).map(r => {
+    const c = byRef[r], b = c.bom;
+    const head = `<div class="top"><span class="ref">${esc(c.ref)}</span><span class="badge ${c.side}">${t('side')[c.side]}</span><span class="badge">${esc(typeName(c.type))}</span><span class="val">${esc(b?.value || '')}</span></div>`;
+    if (!single) return `<div class="card" data-ref="${r}">${head}<div class="mini">${b ? esc([b.pn, b.mfr, b.pkg].filter(Boolean).join(' · ')) : t('noBom')}</div></div>`;
+    const rows = [];
+    if (b) {
+      if (b.value) rows.push([t('kValue'), esc(b.value)]);
+      if (b.pn) rows.push([t('kPn'), esc(b.pn)]);
+      if (b.mfr) rows.push([t('kMfr'), esc(b.mfr)]);
+      if (b.desc) rows.push([t('kDesc'), esc(b.desc)]);
+      if (b.pkg) rows.push([t('kPkg'), esc(b.pkg) + (b._fromPnp ? ` <span style="color:var(--muted)">(${t('fromPnp')})</span>` : '')]);
+      if (b.supplier) rows.push([t('kSup'), supLink(b.supplier)]);
+      if (b.item && b.qty) rows.push([t('kItem'), esc(t('item', b.item, b.qty))]);
+    } else rows.push(['BOM', t('noBomLong')]);
+    const w = c.bbox[2] - c.bbox[0], h = c.bbox[3] - c.bbox[1];
+    rows.push([t('kPads'), c.pads.length || '—'], [t('kPos'), coordText(c)], [t('kSize'), `${w.toFixed(2)} × ${h.toFixed(2)} mm${c.pads.length ? t('sizeNote') : ''}`]);
+    if (c.rot != null) rows.push([t('kRot'), (+c.rot).toFixed(1) + '°']);
+    return `<div class="card single" data-ref="${r}">${head}<table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table></div>`;
+  }).join('') + (sel.length > MAX ? `<div class="hint">${t('more', sel.length - MAX)}</div>` : '');
+  box.querySelectorAll('.card').forEach(el => {
+    el.onclick = e => { if (e.target.tagName !== 'A') fitBox(byRef[el.dataset.ref].bbox, 0.3, 55); };
+    el.onmouseenter = () => { hover = el.dataset.ref; render(); };
+    el.onmouseleave = () => { hover = null; render(); };
+  });
+}
+/* 输入联想 */
+let sIdx = -1;
+function suggest() {
+  const q = $('#q').value, box = $('#sugg');
+  const last = norm(q.split(/[\s,，;；、]+/).pop() || '');
+  if (!last) { box.style.display = 'none'; return; }
+  const a = comps.filter(c => c._key.startsWith(last));
+  const aset = new Set(a.map(c => c._key));
+  const b2 = last.length >= 2 ? comps.filter(c => !aset.has(c._key) && c._hay.includes(last)) : [];
+  const list = a.concat(b2).slice(0, 14);
+  if (!list.length || (list.length === 1 && list[0]._key === last)) { box.style.display = 'none'; return; }
+  sIdx = -1;
+  box.innerHTML = list.map(c => `<div data-ref="${esc(c.ref)}"><b>${esc(c.ref)}</b><span>${esc([c.bom?.value, c.bom?.pn || typeName(c.type)].filter(Boolean).join(' · '))}</span></div>`).join('');
+  box.style.display = 'block';
+  box.querySelectorAll('div').forEach(d => d.onmousedown = e => { e.preventDefault(); pickSugg(d.dataset.ref); });
+}
+function pickSugg(ref) {
+  const parts = $('#q').value.split(/([\s,，;；、]+)/);
+  parts[parts.length - 1] = ref; $('#q').value = parts.join('');
+  $('#sugg').style.display = 'none'; runSearch(true);
+}
+let deb;
+$('#q').addEventListener('input', () => { suggest(); clearTimeout(deb); deb = setTimeout(() => runSearch(true), 180); });
+$('#q').addEventListener('keydown', e => {
+  const box = $('#sugg'), items = [...box.querySelectorAll('div')], open = box.style.display === 'block';
+  if (e.key === 'ArrowDown' && open) { e.preventDefault(); sIdx = (sIdx + 1) % items.length; }
+  else if (e.key === 'ArrowUp' && open) { e.preventDefault(); sIdx = (sIdx - 1 + items.length) % items.length; }
+  else if (e.key === 'Enter') { e.preventDefault(); if (open && sIdx >= 0) pickSugg(items[sIdx].dataset.ref); else { box.style.display = 'none'; clearTimeout(deb); runSearch(true); } return; }
+  else if (e.key === 'Escape') { if (open) box.style.display = 'none'; else clearAll(); return; }
+  else return;
+  items.forEach((d, i) => d.classList.toggle('on', i === sIdx));
+  items[sIdx]?.scrollIntoView({block: 'nearest'});
+});
+$('#q').addEventListener('blur', () => setTimeout(() => $('#sugg').style.display = 'none', 120));
+function clearAll() { $('#q').value = ''; $('#sugg').style.display = 'none'; setSel([], {fit: false}); }
+$('#clear').onclick = () => { clearAll(); $('#q').focus(); };
+function searchFor(q) { $('#q').value = q; $('#sugg').style.display = 'none'; runSearch(true); }
+
+/* 类别与列表 */
+function buildLists() {
+  const cnt = {};
+  comps.forEach(c => cnt[c.type] = (cnt[c.type] || 0) + 1);
+  const order = ['U', 'IC', 'Q', 'L', 'C', 'R', 'D', 'LED', 'F', 'FB', 'Y', 'X', 'J', 'CN', 'P', 'SW', 'JP', 'TP', 'SH', 'H', 'MH', 'FID', 'MARK', 'LBL', 'LOGO', 'ZZ'];
+  const rank = x => { const i = order.indexOf(x); return i < 0 ? 99 : i; };
+  const ts = Object.keys(cnt).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  $('#chips').innerHTML = ts.map(ty => `<span class="chip" data-t="${esc(ty)}">${esc(ty)} ${esc(typeName(ty))}<i>${cnt[ty]}</i></span>`).join('');
+  document.querySelectorAll('.chip').forEach(ch => ch.onclick = () => searchFor(ch.dataset.t));
+  $('#total').textContent = comps.length + ' ' + t('nUnit');
+  const mech = ['SH', 'ZZ', 'LOGO', 'FID', 'MARK', 'H', 'MH', 'LBL'];
+  $('#list').innerHTML = comps.map(c => `<div data-ref="${esc(c._key)}" class="${c.bom || mech.includes(c.type) ? '' : 'nobom'}" title="${esc(c.bom ? [c.bom.value, c.bom.pn].filter(Boolean).join(' ') : t('noBom'))}">${esc(c.ref)}</div>`).join('');
+  document.querySelectorAll('#list div').forEach(d => {
+    d.onclick = () => searchFor(byRef[d.dataset.ref].ref);
+    d.onmouseenter = () => { hover = d.dataset.ref; render(); };
+    d.onmouseleave = () => { hover = null; render(); };
+  });
+}
+
+/* ================= 鼠标交互 ================= */
+function pick(x, y) {
+  const inside = (b, m) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
+  const area = c => (c.bbox[2] - c.bbox[0]) * (c.bbox[3] - c.bbox[1]);
+  const pref = c => ((mirror ? c.side === 'B' : c.side === 'T') || c.side === 'THT') ? 0 : 1;
+  let cand = comps.filter(c => c.pads.some(p => inside(p.b, 0.07)));
+  if (!cand.length) cand = comps.filter(c => c.pads.length && inside(c.bbox, 0.2));
+  if (!cand.length) cand = comps.filter(c => c.label && inside(c.label, 0.07));
+  if (!cand.length) cand = comps.filter(c => !c.pads.length && inside(c.bbox, 0.07));
+  cand.sort((a, b) => pref(a) - pref(b) || area(a) - area(b));
+  return cand[0] || null;
+}
+let drag = null;
+view.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('#zoombar')) return;
+  drag = {x: e.clientX, y: e.clientY, tx, ty, moved: false};
+  view.setPointerCapture(e.pointerId);
+});
+view.addEventListener('pointermove', e => {
+  const r = view.getBoundingClientRect();
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; view.classList.add('drag'); cancelAnimationFrame(anim); }
+    if (drag.moved) { tx = drag.tx + dx; ty = drag.ty + dy; applyT(); tip.style.display = 'none'; return; }
+  }
+  if (e.target.closest('#zoombar')) { tip.style.display = 'none'; return; }
+  const [x, y] = screen2pdf(e.clientX - r.left, e.clientY - r.top);
+  const c = pick(x, y);
+  const hv = c ? c._key : null;
+  if (hv !== hover) { hover = hv; render(); }
+  if (c) {
+    tip.innerHTML = `<b>${esc(c.ref)}</b> <span class="badge ${c.side}">${t('side')[c.side]}</span> ${esc(c.bom?.value || '')}<br><span style="color:var(--muted)">${esc(c.bom ? [c.bom.pn, c.bom.pkg].filter(Boolean).join(' · ') : typeName(c.type))}</span>`;
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let lx = e.clientX - r.left + 16, ly = e.clientY - r.top + 16;
+    if (lx + tw > r.width - 8) lx -= tw + 28; if (ly + th > r.height - 8) ly -= th + 28;
+    tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+  } else tip.style.display = 'none';
+});
+view.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const moved = drag.moved; drag = null; view.classList.remove('drag');
+  if (moved) return;
+  const r = view.getBoundingClientRect();
+  const [x, y] = screen2pdf(e.clientX - r.left, e.clientY - r.top);
+  const c = pick(x, y);
+  if (c) { $('#q').value = c.ref; setSel([c._key], {fit: false, status: t('clickPick', c.ref)}); }
+});
+view.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (hover) { hover = null; render(); } });
+view.addEventListener('wheel', e => {
+  e.preventDefault(); cancelAnimationFrame(anim);
+  const r = view.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
+}, {passive: false});
+view.addEventListener('dblclick', e => { if (e.target.closest('#zoombar')) return; const r = view.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); });
+$('#zin').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1.5);
+$('#zout').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1 / 1.5);
+$('#zfit').onclick = () => fitAll();
+$('#zsel').onclick = () => sel.length && fitBox(unionBox(sel.map(r => byRef[r])), sel.length === 1 ? 0.3 : 0.08, 55);
+function syncOpts() { for (const k in S.opts) $('#' + k).checked = !!S.opts[k]; }
+['optDim', 'optCross', 'optAll', 'optAuto'].forEach(id => $('#' + id).onchange = e => { S.opts[id] = e.target.checked; save(); render(); });
+$('#optMirror').onchange = e => setMirror(e.target.checked);
+window.addEventListener('keydown', e => {
+  if (document.activeElement === $('#q') || e.target.tagName === 'INPUT') return;
+  if (e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'f')) { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (e.key === 'Escape') clearAll();
+  else if (e.key.toLowerCase() === 'f') fitAll();
+});
+window.addEventListener('resize', () => applyT());
+
+/* ================= 语言 ================= */
+function applyLang() {
+  document.documentElement.lang = S.lang === 'en' ? 'en' : 'zh-CN';
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-title]').forEach(el => el.title = t(el.dataset.i18nTitle));
+  $('#bLang').textContent = S.lang === 'en' ? '中' : 'EN';
+  $('#ttl').textContent = D.title + (S.lang === 'en' ? ' · Designator Locator' : ' · 位号定位');
+  $('#srcinfo').textContent = `${t('src')}: ${D.sources.join(' + ')}`;
+  $('#srcinfo').title = $('#srcinfo').textContent;
+  buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); applyT(); render(); renderCards();
+  if (sel.length) $('#status').textContent = t('nHl', sel.length);
+}
+$('#bLang').onclick = () => { S.lang = S.lang === 'en' ? 'zh' : 'en'; save(); applyLang(); };
+
+/* ================= 启动 ================= */
+syncOpts(); $('#optMirror').checked = mirror;
+applyLang(); fitAll(true);
+if (location.hash.length > 1) searchFor(decodeURIComponent(location.hash.slice(1)));
+else $('#q').focus();
+</script>
+</body>
+</html>
