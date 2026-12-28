@@ -12,23 +12,23 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--panel);color:var(--text);font:13px/1.45 "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;overflow:hidden}
 #app{display:flex;height:100%}
-#side{width:364px;min-width:364px;height:100%;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
-#side header{padding:14px 16px 6px}
-#side h1{font-size:16px;margin:0 0 2px;font-weight:600;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side{width:356px;min-width:320px;height:100%;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+#side header{padding:12px 16px 6px}
+#side h1{font-size:15.5px;margin:0 0 2px;font-weight:600;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #side .sub{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .searchwrap{position:relative;padding:6px 16px 4px}
-#q{width:100%;padding:10px 38px 10px 12px;border-radius:8px;border:1px solid var(--line);background:#0c131b;color:var(--text);font-size:15px;outline:none;font-family:Consolas,"Microsoft YaHei",monospace}
+#q{width:100%;padding:9px 38px 9px 12px;border-radius:8px;border:1px solid var(--line);background:#0c131b;color:var(--text);font-size:14.5px;outline:none;font-family:Consolas,"Microsoft YaHei",monospace}
 #q:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,224,255,.15)}
-#clear{position:absolute;right:24px;top:12px;width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+#clear{position:absolute;right:24px;top:11px;width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
 #clear:hover{background:var(--panel2);color:var(--text)}
-#sugg{position:absolute;left:16px;right:16px;top:50px;z-index:20;background:#0c131b;border:1px solid var(--line);border-radius:8px;max-height:320px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#sugg{position:absolute;left:16px;right:16px;top:48px;z-index:30;background:#0c131b;border:1px solid var(--line);border-radius:8px;max-height:320px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #sugg div{padding:6px 10px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
 #sugg div.on,#sugg div:hover{background:#13324a}
 #sugg b{font-family:Consolas,monospace;min-width:54px;color:var(--accent)}
 #sugg span{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hint{padding:2px 16px 8px;color:var(--muted);font-size:11.5px}
+.hint{padding:2px 16px 6px;color:var(--muted);font-size:11.5px}
 .hint code{background:#0c131b;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:#bfe9ff}
-#status{padding:4px 16px 8px;font-size:12.5px;color:var(--accent2);min-height:24px}
+#status{padding:3px 16px 6px;font-size:12.5px;color:var(--accent2);min-height:22px}
 .scroll{flex:1;overflow:auto;padding:0 12px 12px}
 .sec{margin:6px 4px 10px}
 .sec h2{font-size:12px;color:var(--muted);font-weight:600;margin:12px 0 6px;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;background:var(--panel);color:var(--text);font:13
 input[type=color]{width:30px;height:22px;border:1px solid var(--line);border-radius:4px;padding:0;background:none;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:2px}input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
 input[type=range]{width:74px;accent-color:var(--accent)}
-select{background:#0c131b;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12.5px}
+select{background:#0c131b;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:12px}
 .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 .theme{border:2px solid transparent;border-radius:8px;padding:4px;cursor:pointer;background:#0c131b;text-align:center;font-size:11.5px}
 .theme.on{border-color:var(--accent)}
@@ -75,27 +75,65 @@ select{background:#0c131b;color:var(--text);border:1px solid var(--line);border-
 button.b{background:#0c131b;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
 button.b:hover{border-color:var(--accent)}
 .modified{color:var(--accent2);font-size:11px;font-weight:400}
-#view{flex:1;position:relative;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none}
-#view.drag{cursor:grabbing}
-#stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+
+/* 右侧工作区 + 顶部切换栏 */
+#workspace{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;background:var(--bg)}
+#topbar{height:44px;min-height:44px;background:#111923;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:10px;z-index:20}
+.tleft{display:flex;align-items:center;gap:8px;min-width:0;overflow:auto}
+.vtabs{display:flex;background:#0b1118;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.vbtn{border:0;background:transparent;color:var(--muted);padding:5px 11px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+.vbtn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.vbtn.on{background:#12384b;color:var(--accent);box-shadow:inset 0 0 0 1px rgba(0,224,255,.35)}
+.pill{border:1px solid var(--line);background:#0c131b;color:var(--text);border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.pill:hover{border-color:var(--accent)}
+.pill.iso{border-color:var(--accent2);color:var(--accent2)}
+.ttools{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.ttools button{min-width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:#0c131b;color:var(--text);font-size:14px;cursor:pointer;padding:0 8px}
+.ttools button:hover{border-color:var(--accent)}
+
+/* 分屏容器 */
+#panes{flex:1;min-height:0;display:flex;flex-direction:row;position:relative;overflow:hidden}
+#rightStack{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+#rightStack.row2{flex-direction:row}
+.pane{flex:1;min-width:160px;min-height:140px;position:relative;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none}
+.pane.drag{cursor:grabbing}
+.pane.focused{box-shadow:inset 0 0 0 1px rgba(0,224,255,.35)}
+#pSch{background:#f3f4f6}
+#pPhoto{background:#121820}
+.split{background:var(--line);flex-shrink:0;position:relative;z-index:8;transition:background .15s}
+.split:hover,.split.on{background:var(--accent)}
+.split.v{width:5px;cursor:col-resize}
+.split.h{height:5px;cursor:row-resize}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #boardbg{position:absolute;inset:0;background:var(--board);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 40px rgba(0,0,0,.45)}
 .lyr{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
-#ov{position:absolute;inset:0;overflow:visible;pointer-events:none}
-#ov .dim{fill:#000}
-#ov .all{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1px;vector-effect:non-scaling-stroke}
-#ov .hl{fill:var(--hl);fill-opacity:.10;stroke:var(--hl);stroke-width:2.5px;vector-effect:non-scaling-stroke;animation:pulse 1.1s ease-in-out infinite}
-#ov .pad{fill:var(--hl);fill-opacity:.55;stroke:var(--hl);stroke-width:1px;vector-effect:non-scaling-stroke}
-#ov .lbl{fill:var(--accent2);fill-opacity:.15;stroke:var(--accent2);stroke-width:1.5px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
-#ov .hov{fill:rgba(255,255,255,.08);stroke:#fff;stroke-width:1.5px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-#ov .cross{stroke:var(--hl);stroke-opacity:.6;stroke-width:1px;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.ov{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.ov .dim{fill:#000}
+.ov .all{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1px;vector-effect:non-scaling-stroke}
+.ov .hl{fill:var(--hl);fill-opacity:.12;stroke:var(--hl);stroke-width:2.5px;vector-effect:non-scaling-stroke;animation:pulse 1.1s ease-in-out infinite}
+.ov .pad{fill:var(--hl);fill-opacity:.52;stroke:var(--hl);stroke-width:1px;vector-effect:non-scaling-stroke}
+.ov .lbl{fill:var(--accent2);fill-opacity:.15;stroke:var(--accent2);stroke-width:1.5px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.ov .hov{fill:rgba(255,255,255,.10);stroke:#fff;stroke-width:1.5px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.ov .cross{stroke:var(--hl);stroke-opacity:.65;stroke-width:1px;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.ov.sch-ov .hl{fill:#ff7b00;fill-opacity:.16;stroke:#ff6a00;stroke-width:3px}
+.ov.sch-ov .cross{stroke:#ff6a00;stroke-opacity:.55}
+.ov.sch-ov .hov{fill:rgba(0,120,255,.12);stroke:#0078ff}
 @keyframes pulse{0%,100%{stroke-opacity:1;stroke-width:2.5px}50%{stroke-opacity:.35;stroke-width:5px}}
-#tip{position:absolute;pointer-events:none;background:rgba(10,16,24,.94);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;display:none;z-index:10;max-width:340px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+
+.ptag{position:absolute;left:10px;top:10px;z-index:6;color:var(--text);font-size:11.5px;background:rgba(17,25,35,.86);padding:3px 9px;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;gap:6px;backdrop-filter:blur(4px)}
+.ptools{position:absolute;right:10px;top:10px;z-index:6;display:flex;gap:5px;align-items:center}
+.ptools button,.ptag button{border:1px solid var(--line);background:rgba(17,25,35,.88);color:var(--text);border-radius:6px;padding:3px 8px;font-size:11.5px;cursor:pointer}
+.ptools button:hover,.ptag button:hover{border-color:var(--accent)}
+.ptools button.on{background:#12384b;color:var(--accent);border-color:var(--accent)}
+.zoomlbl{position:absolute;right:10px;bottom:10px;z-index:5;color:var(--muted);font-size:11.5px;background:rgba(17,25,35,.85);padding:2px 8px;border-radius:6px;border:1px solid var(--line);pointer-events:none}
+
+/* 校准控制点 */
+.calib-poly{fill:none;stroke:var(--accent2);stroke-width:2px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.calib-pt{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent2);border:2px solid #000;cursor:move;z-index:12;box-shadow:0 0 8px rgba(0,0,0,.6)}
+.calib-pt span{position:absolute;left:18px;top:-2px;background:#000;color:var(--accent2);font:700 10px Consolas,monospace;padding:1px 4px;border-radius:3px;pointer-events:none}
+
+#tip{position:fixed;pointer-events:none;background:rgba(10,16,24,.94);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;display:none;z-index:40;max-width:340px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #tip b{font-family:Consolas,monospace;color:var(--accent);font-size:14px}
-#zoombar{position:absolute;right:14px;top:14px;display:flex;gap:6px;z-index:5}
-#zoombar button{min-width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(21,31,43,.92);color:var(--text);font-size:15px;cursor:pointer;padding:0 8px}
-#zoombar button:hover{border-color:var(--accent)}
-#zoomlbl{position:absolute;right:14px;bottom:12px;color:var(--muted);font-size:12px;background:rgba(21,31,43,.85);padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
-#viewtag{position:absolute;left:14px;top:14px;color:var(--muted);font-size:12px;background:rgba(21,31,43,.85);padding:4px 9px;border-radius:6px;border:1px solid var(--line)}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a3a4c;border-radius:6px}::-webkit-scrollbar-track{background:transparent}
 </style>
 </head>
@@ -140,6 +178,7 @@ button.b:hover{border-color:var(--accent)}
         </div>
       </div>
       <div class="sec opts"><h2 data-i18n="options"></h2>
+        <label><input type="checkbox" id="optAutoSide"> <span data-i18n="oAutoSide"></span></label>
         <label><input type="checkbox" id="optDim"> <span data-i18n="oDim"></span></label>
         <label><input type="checkbox" id="optCross"> <span data-i18n="oCross"></span></label>
         <label><input type="checkbox" id="optAll"> <span data-i18n="oAll"></span></label>
@@ -148,13 +187,55 @@ button.b:hover{border-color:var(--accent)}
       </div>
     </div>
   </aside>
-  <main id="view">
-    <div id="stage"><div id="boardbg"></div><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
-    <div id="viewtag"></div>
-    <div id="zoombar"><button id="bLang" title="中文 / English">EN</button><button id="zin">+</button><button id="zout">−</button><button id="zfit" data-i18n-title="fitTip">⤢</button><button id="zsel" data-i18n-title="selTip">◎</button></div>
-    <div id="zoomlbl"></div>
-    <div id="tip"></div>
-  </main>
+
+  <section id="workspace">
+    <div id="topbar">
+      <div class="tleft">
+        <div class="vtabs" id="vtabs">
+          <button class="vbtn" data-v="sch" id="vSch" data-i18n="tabSch"></button>
+          <button class="vbtn" data-v="photo" id="vPhoto" data-i18n="tabPhoto"></button>
+          <button class="vbtn on" data-v="layout" id="vLayout" data-i18n="tabLayout"></button>
+        </div>
+        <button class="pill" id="bSide" data-i18n-title="bSideTip"></button>
+        <button class="pill" id="bSingle" data-i18n-title="bSingleTip"></button>
+      </div>
+      <div class="ttools">
+        <button id="bLang" title="中文 / English">EN</button>
+        <button id="zin">+</button>
+        <button id="zout">−</button>
+        <button id="zfit" data-i18n-title="fitTip">⤢</button>
+        <button id="zsel" data-i18n-title="selTip">◎</button>
+      </div>
+    </div>
+
+    <div id="panes">
+      <div class="pane" id="pSch" style="display:none">
+        <div class="stage" id="schStage"><img id="schImg" style="display:block;pointer-events:none"><svg class="ov sch-ov" id="schOv" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <div class="ptag"><span data-i18n="tabSch"></span><button id="schPrev">‹</button><select id="schSel"></select><button id="schNext">›</button></div>
+        <div class="zoomlbl" id="schZoom"></div>
+      </div>
+      <div class="split v" id="sp1" style="display:none"></div>
+      <div id="rightStack">
+        <div class="pane focused" id="pLayout">
+          <div class="stage" id="stage"><div id="boardbg"></div><svg class="ov" id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="ptag"><span id="layoutTag"></span></div>
+          <div class="zoomlbl" id="zoomlbl"></div>
+        </div>
+        <div class="split h" id="sp2" style="display:none"></div>
+        <div class="pane" id="pPhoto" style="display:none">
+          <div class="stage" id="photoStage"><img id="photoImg" style="display:block;pointer-events:none"><svg class="ov" id="photoOv" xmlns="http://www.w3.org/2000/svg"></svg><div id="calibPts"></div></div>
+          <div class="ptag"><span id="photoTag"></span></div>
+          <div class="ptools">
+            <button id="phFlip" data-i18n="phFlip"></button>
+            <button id="phCalib" data-i18n="phCalib"></button>
+            <button id="phReset" data-i18n="phReset" style="display:none"></button>
+          </div>
+          <div class="zoomlbl" id="photoZoom"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div id="tip"></div>
 </div>
 <script>
 const D = /*__DATA__*/null;
@@ -162,41 +243,60 @@ const D = /*__DATA__*/null;
 const STR = {
   zh: {
     ph: '输入位号，例如 U1、Q3、C5 …', clearTip: '清除 (Esc)',
-    hint: '多个位号用空格/逗号分隔 · 范围 <code>R20-R30</code> · 整类 <code>TP</code> / <code>Q</code> · 按值/料号 <code>0.1uF</code> · 点击板子任意器件可反查 · <code>/</code> 聚焦搜索',
+    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 整类 <code>TP</code> · 按值 <code>0.1uF</code> · <code>Shift+S</code> 单层模式 · <code>B</code> 翻面 · <code>/</code> 搜索',
     results: '搜索结果', byType: '按类别', allRefs: '全部位号', appearance: '外观配色', layers: '图层', options: '选项',
     boardColor: '板底颜色', bgColor: '背景颜色', hlColor: '高亮颜色', dimLevel: '压暗程度', modified: '（已修改，自动保存）',
     pTop: '顶面视图', pBot: '底面视图', pSilk: '仅丝印', pAll: '全部图层',
     exportCfg: '导出配色', importCfg: '导入配色', resetCfg: '恢复默认',
-    oDim: '高亮时压暗其它区域', oCross: '显示定位十字线', oAll: '显示全部器件外框', oMirror: '从底面看（左右镜像）', oAuto: '搜索后自动缩放到器件',
-    fitTip: '适应整板 (F)', selTip: '缩放到选中',
+    oAutoSide: '选位号时自动切到对应面', oDim: '高亮时压暗其它区域', oCross: '显示定位十字线', oAll: '显示全部器件外框', oMirror: '从底面看（左右镜像）', oAuto: '搜索后自动缩放到器件',
+    tabSch: '原理图', tabPhoto: '实物板', tabLayout: 'Layout',
+    bSideTip: '点击或按 B 键翻转顶/底面', bSingleTip: '点击或按 Shift+S 切换单层模式',
+    modes: ['当前面完整', '单层隔离', '双面全显'],
+    phFlip: '正/反面', phCalib: '校准板角', phReset: '重置角点',
+    photoTop: '实物板 · 正面', photoBot: '实物板 · 背面',
+    fitTip: '适应窗口 (F)', selTip: '缩放到选中',
     viewTop: '顶面视图（从板顶看）', viewBot: '底面视图（镜像，从板底看）',
-    zoom: (p) => `缩放 ${p}%（相对 1:1 实物）`, nHl: (n) => `已高亮 ${n} 个器件`, notFound: '未找到匹配的位号 / 值 / 料号',
-    clickPick: (r) => `点击反查：${r}`, nUnit: '个', more: (n) => `… 其余 ${n} 个已在板上高亮`,
+    sideTopBtn: '顶面 · B', sideBotBtn: '底面(镜像) · B',
+    zoom: (p) => `缩放 ${p}%（相对 1:1 实物）`, zoomPct: (p) => `${p}%`,
+    nHl: (n) => `已高亮 ${n} 个器件`, notFound: '未找到匹配的位号 / 值 / 料号',
+    clickPick: (r, src) => `${src}点击联动：${r}`, srcLayout: 'Layout ', srcPhoto: '实物板', srcSch: '原理图',
+    nUnit: '个', more: (n) => `… 其余 ${n} 个已在板上高亮`,
     side: {T: '顶面贴片', B: '底面贴片', THT: '通孔'},
     noBom: 'BOM 未列出（DNP/未贴装或机械件）', noBomLong: 'BOM 未列出（多为 DNP 未贴装、或机械/标识类器件）',
     kValue: '值', kPn: '料号', kMfr: '厂商', kDesc: '描述', kPkg: '封装', kSup: '供应商编号', kItem: '同料号', item: (i, q) => `BOM 第 ${i} 项，共 ${q} 个`,
     kPads: '焊盘数', kPos: '中心坐标', kSize: '尺寸', kRot: '旋转', posLL: '相对板框左下角', posAbs: 'EDA 原始坐标', sizeNote: '（焊盘范围）',
     fromPnp: '来自坐标文件', src: '数据源', importOk: '配色已导入', importBad: '不是有效的配色文件', resetOk: '已恢复默认配色',
+    calibHint: '拖动 4 个黄色角点对齐 PCB 板边，再次点击「校准板角」结束',
   },
   en: {
     ph: 'Designator, e.g. U1, Q3, C5 …', clearTip: 'Clear (Esc)',
-    hint: 'Separate with space/comma · range <code>R20-R30</code> · class <code>TP</code> / <code>Q</code> · value/part <code>0.1uF</code> · click the board to identify · <code>/</code> to search',
+    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · class <code>TP</code> · value <code>0.1uF</code> · <code>Shift+S</code> single-layer · <code>B</code> flip · <code>/</code> search',
     results: 'Results', byType: 'By type', allRefs: 'All designators', appearance: 'Appearance', layers: 'Layers', options: 'Options',
     boardColor: 'Board color', bgColor: 'Background', hlColor: 'Highlight', dimLevel: 'Dimming', modified: '(modified, auto-saved)',
     pTop: 'Top view', pBot: 'Bottom view', pSilk: 'Silk only', pAll: 'All layers',
     exportCfg: 'Export colors', importCfg: 'Import colors', resetCfg: 'Reset',
-    oDim: 'Dim everything else', oCross: 'Show crosshair', oAll: 'Show all component boxes', oMirror: 'View from bottom (mirror)', oAuto: 'Auto-zoom to result',
-    fitTip: 'Fit board (F)', selTip: 'Zoom to selection',
+    oAutoSide: 'Auto-switch to component side', oDim: 'Dim everything else', oCross: 'Show crosshair', oAll: 'Show all component boxes', oMirror: 'View from bottom (mirror)', oAuto: 'Auto-zoom to result',
+    tabSch: 'Schematic', tabPhoto: 'Photo', tabLayout: 'Layout',
+    bSideTip: 'Click or press B to flip Top/Bottom', bSingleTip: 'Click or press Shift+S to cycle layer isolation',
+    modes: ['Active Side', 'Single Layer', 'Both Sides'],
+    phFlip: 'Top/Bot', phCalib: 'Calibrate', phReset: 'Reset',
+    photoTop: 'Photo · Top', photoBot: 'Photo · Bottom',
+    fitTip: 'Fit view (F)', selTip: 'Zoom to selection',
     viewTop: 'Top view (from component side)', viewBot: 'Bottom view (mirrored)',
-    zoom: (p) => `Zoom ${p}% (vs. 1:1 real size)`, nHl: (n) => `${n} highlighted`, notFound: 'No matching designator / value / part',
-    clickPick: (r) => `Picked: ${r}`, nUnit: '', more: (n) => `… ${n} more highlighted on board`,
+    sideTopBtn: 'Top · B', sideBotBtn: 'Bottom (Mirror) · B',
+    zoom: (p) => `Zoom ${p}% (vs. 1:1 real size)`, zoomPct: (p) => `${p}%`,
+    nHl: (n) => `${n} highlighted`, notFound: 'No matching designator / value / part',
+    clickPick: (r, src) => `${src}: ${r}`, srcLayout: 'Layout', srcPhoto: 'Photo', srcSch: 'Schematic',
+    nUnit: '', more: (n) => `… ${n} more highlighted on board`,
     side: {T: 'Top SMD', B: 'Bottom SMD', THT: 'Through-hole'},
     noBom: 'Not in BOM (DNP or mechanical)', noBomLong: 'Not in BOM (usually DNP, mechanical or marking)',
     kValue: 'Value', kPn: 'Part No.', kMfr: 'Mfr', kDesc: 'Desc.', kPkg: 'Package', kSup: 'Supplier #', kItem: 'Same part', item: (i, q) => `BOM item ${i}, qty ${q}`,
     kPads: 'Pads', kPos: 'Center', kSize: 'Size', kRot: 'Rotation', posLL: 'from board lower-left', posAbs: 'EDA coordinates', sizeNote: ' (pad extent)',
     fromPnp: 'from pick & place', src: 'Source', importOk: 'Colors imported', importBad: 'Not a valid color file', resetOk: 'Colors reset',
+    calibHint: 'Drag the 4 yellow corners to align with the PCB edges, click Calibrate again to finish',
   }
 };
+
 /* ================= 配色方案 ================= */
 const realOp = {top_cu: 1, bot_cu: .85, inner: .6, top_mask: 1, bot_mask: 1, top_paste: .9, bot_paste: .9, top_silk: 1, bot_silk: 1, drill: 1, outline: 1};
 const mk = (board, bg, hl, cu, cu2, mask, silk, silk2, drill, outline, extra = {}) => ({board, bg, hl, op: realOp,
@@ -217,14 +317,15 @@ const THEMES = {
 };
 
 /* ================= 设置（localStorage） ================= */
-const KEY = 'pcb-refdes-locator:v1';
+const KEY = 'pcb-refdes-locator:v2';
 const BOARD_KEY = KEY + ':board:' + D.title;
 const DEFAULT_S = () => ({theme: THEMES[D.defaults?.theme] ? D.defaults.theme : 'eda', lang: D.defaults?.lang || 'zh', colors: {}, opacity: {}, board: null, bg: null, hl: null, dim: .62,
-  opts: {optDim: true, optCross: true, optAll: false, optAuto: true}});
-let S = DEFAULT_S(), V = {vis: {}, mirror: false};
+  opts: {optAutoSide: true, optDim: true, optCross: true, optAll: false, optAuto: true}});
+let S = DEFAULT_S(), V = {vis: {}, mirror: false, singleMode: 0, views: ['layout'], photoCorners: {}};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 try { Object.assign(V, JSON.parse(localStorage.getItem(BOARD_KEY) || '{}')); } catch (e) {}
 if (!THEMES[S.theme]) S.theme = 'eda';
+if (!S.opts || S.opts.optAutoSide === undefined) S.opts = Object.assign(DEFAULT_S().opts, S.opts || {});
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(BOARD_KEY, JSON.stringify(V)); } catch (e) {} };
 const T = () => THEMES[S.theme];
 const t = (k, ...a) => { const v = (STR[S.lang] || STR.zh)[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
@@ -232,177 +333,229 @@ const colorOf = base => S.colors[base] || T().colors[base] || T().colors.other;
 const opOf = base => S.opacity[base] ?? T().op[base] ?? 1;
 const isModified = () => Object.keys(S.colors).length || Object.keys(S.opacity).length || S.board || S.bg || S.hl;
 
-/* ================= 几何 ================= */
+/* ================= 基础数据 ================= */
 const [CX, CY, CW, CH] = D.clip;
 const BO = D.outline;
-const BASE = 1400 / CW;                   // stage px / mm
-const SW = CW * BASE, SH = CH * BASE;
 const $ = s => document.querySelector(s);
-const view = $('#view'), stage = $('#stage'), ov = $('#ov'), tip = $('#tip');
+const tip = $('#tip');
 const comps = D.components;
 const byRef = Object.fromEntries(comps.map(c => [c.ref.toUpperCase(), c]));
 const typeName = ty => (D.types[ty] || {})[S.lang] || ty;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
-stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
+const opt = id => $('#' + id).checked;
+const expand = (b, m) => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
+const rectEl = (b, cls) => `<rect class="${cls}" x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="0.12"/>`;
+const unionBox = list => list.reduce((u, b) => [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])], [1e9, 1e9, -1e9, -1e9]);
+
+let sel = [], hover = null, focused = 'layout';
+let mirror = !!V.mirror, singleMode = V.singleMode || 0;
+
+/* ================= 通用 Pane 平移/缩放控制器 ================= */
+function makePane(el, stage, opts) {
+  let tx = 0, ty = 0, s = 1, anim = null, drag = null;
+  let cw = opts.w, ch = opts.h, base = opts.base || 1, x0 = opts.x0 || 0, y0 = opts.y0 || 0;
+  let isMirror = !!opts.mirror;
+  const sw = () => cw * base, sh = () => ch * base;
+  const minS = () => Math.min(el.clientWidth / sw(), el.clientHeight / sh()) * 0.45;
+  const maxS = () => (opts.maxPxPerUnit || 240) / base;
+  function setSize(w, h, b, ox = 0, oy = 0) { cw = w; ch = h; base = b; x0 = ox; y0 = oy; stage.style.width = sw() + 'px'; stage.style.height = sh() + 'px'; }
+  function setMirrorFlag(m) { isMirror = m; applyT(); }
+  function applyT() {
+    stage.style.transform = `translate(${tx}px,${ty}px) scale(${s})` + (isMirror ? ` translate(${sw()}px,0) scale(-1,1)` : '');
+    if (opts.onZoom) opts.onZoom(s, base);
+  }
+  function u2local(x, y) { let lx = (x - x0) * base; if (isMirror) lx = sw() - lx; return [lx, (y - y0) * base]; }
+  function screen2u(X, Y) { let lx = (X - tx) / s; if (isMirror) lx = sw() - lx; return [lx / base + x0, (Y - ty) / s / base + y0]; }
+  function animateTo(ntx, nty, ns, ms = 360) {
+    cancelAnimationFrame(anim);
+    const t0 = performance.now(), a = {tx, ty, s};
+    const step = now => {
+      let k = Math.min(1, (now - t0) / ms); k = 1 - Math.pow(1 - k, 3);
+      const sc = a.s * Math.pow(ns / a.s, k);
+      const vw = el.clientWidth / 2, vh = el.clientHeight / 2;
+      const c0x = (vw - a.tx) / a.s, c0y = (vh - a.ty) / a.s, c1x = (vw - ntx) / ns, c1y = (vh - nty) / ns;
+      const cx = c0x + (c1x - c0x) * k, cy = c0y + (c1y - c0y) * k;
+      s = sc; tx = vw - cx * s; ty = vh - cy * s; applyT();
+      if (k < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  }
+  function fitBox(b, margin = 0.25, maxUnitPx = 55, instant = false) {
+    if (!el.clientWidth || !el.clientHeight) return;
+    const [ax, ay] = u2local(b[0], b[1]), [bx, by] = u2local(b[2], b[3]);
+    const lx0 = Math.min(ax, bx), lx1 = Math.max(ax, bx), ly0 = Math.min(ay, by), ly1 = Math.max(ay, by);
+    const vw = el.clientWidth, vh = el.clientHeight;
+    const w = Math.max(lx1 - lx0, 1), h = Math.max(ly1 - ly0, 1);
+    let ns = Math.min(vw * (1 - margin * 2) / w, vh * (1 - margin * 2) / h);
+    ns = Math.max(minS(), Math.min(maxUnitPx / base, ns));
+    const ntx = vw / 2 - ns * (lx0 + lx1) / 2, nty = vh / 2 - ns * (ly0 + ly1) / 2;
+    if (instant) { cancelAnimationFrame(anim); s = ns; tx = ntx; ty = nty; applyT(); } else animateTo(ntx, nty, ns);
+  }
+  const fitAll = (instant = false) => fitBox([x0, y0, x0 + cw, y0 + ch], 0.03, 1e9, instant);
+  function zoomAt(X, Y, f) {
+    const ns = Math.max(minS(), Math.min(maxS(), s * f)); f = ns / s;
+    tx = X - (X - tx) * f; ty = Y - (Y - ty) * f; s = ns; applyT();
+  }
+  el.addEventListener('pointerdown', e => {
+    setFocus(opts.id);
+    if (e.button !== 0 || e.target.closest('.ptag,.ptools,.calib-pt')) return;
+    drag = {x: e.clientX, y: e.clientY, tx, ty, moved: false};
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect();
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; el.classList.add('drag'); cancelAnimationFrame(anim); }
+      if (drag.moved) { tx = drag.tx + dx; ty = drag.ty + dy; applyT(); tip.style.display = 'none'; return; }
+    }
+    if (e.target.closest('.ptag,.ptools,.calib-pt')) { tip.style.display = 'none'; return; }
+    const [ux, uy] = screen2u(e.clientX - r.left, e.clientY - r.top);
+    if (opts.onHover) opts.onHover(ux, uy, e);
+  });
+  el.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const moved = drag.moved; drag = null; el.classList.remove('drag');
+    if (moved) return;
+    const r = el.getBoundingClientRect();
+    const [ux, uy] = screen2u(e.clientX - r.left, e.clientY - r.top);
+    if (opts.onClick) opts.onClick(ux, uy);
+  });
+  el.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (hover) { hover = null; renderAll(); } });
+  el.addEventListener('wheel', e => {
+    e.preventDefault(); cancelAnimationFrame(anim);
+    const r = el.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
+  }, {passive: false});
+  el.addEventListener('dblclick', e => { if (e.target.closest('.ptag,.ptools,.calib-pt')) return; const r = el.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); });
+
+  setSize(cw, ch, base, x0, y0);
+  return {el, stage, setSize, setMirror: setMirrorFlag, applyT, fitBox, fitAll, zoomAt, screen2u, getScale: () => s, getBase: () => base};
+}
+
+function setFocus(id) {
+  focused = id;
+  ['layout', 'sch', 'photo'].forEach(k => {
+    const p = k === 'layout' ? $('#pLayout') : k === 'sch' ? $('#pSch') : $('#pPhoto');
+    p.classList.toggle('focused', k === id);
+  });
+}
+
+function showTip(c, e) {
+  if (!c) { tip.style.display = 'none'; return; }
+  tip.innerHTML = `<b>${esc(c.ref)}</b> <span class="badge ${c.side}">${t('side')[c.side]}</span> ${esc(c.bom?.value || '')}<br><span style="color:var(--muted)">${esc(c.bom ? [c.bom.pn, c.bom.pkg].filter(Boolean).join(' · ') : typeName(c.type))}</span>`;
+  tip.style.display = 'block';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let lx = e.clientX + 16, ly = e.clientY + 16;
+  if (lx + tw > window.innerWidth - 8) lx -= tw + 28;
+  if (ly + th > window.innerHeight - 8) ly -= th + 28;
+  tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+}
+
+/* ================= 1. Layout Pane ================= */
+const BASE = 1400 / CW;
+const ov = $('#ov');
 ov.setAttribute('viewBox', `${CX} ${CY} ${CW} ${CH}`);
-ov.setAttribute('width', SW); ov.setAttribute('height', SH);
+ov.setAttribute('width', CW * BASE); ov.setAttribute('height', CH * BASE);
 ov.setAttribute('preserveAspectRatio', 'none');
 
-/* ================= 图层 ================= */
 const layerEls = {};
 D.layers.forEach(L => {
   const el = document.createElement('div');
   el.className = 'lyr';
   el.style.webkitMaskImage = el.style.maskImage = `url(${L.src})`;
-  stage.insertBefore(el, ov);
+  $('#stage').insertBefore(el, ov);
   layerEls[L.id] = el;
   if (V.vis[L.id] === undefined) V.vis[L.id] = L.on;
 });
+
+function pickLayout(x, y, preferBot = mirror) {
+  const inside = (b, m) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
+  const area = c => (c.bbox[2] - c.bbox[0]) * (c.bbox[3] - c.bbox[1]);
+  const pref = c => ((preferBot ? c.side === 'B' : c.side === 'T') || c.side === 'THT') ? 0 : 1;
+  let cand = comps.filter(c => c.pads.some(p => inside(p.b, 0.08)));
+  if (!cand.length) cand = comps.filter(c => c.pads.length && inside(c.bbox, 0.25));
+  if (!cand.length) cand = comps.filter(c => c.label && inside(c.label, 0.08));
+  if (!cand.length) cand = comps.filter(c => !c.pads.length && inside(c.bbox, 0.08));
+  cand.sort((a, b) => pref(a) - pref(b) || area(a) - area(b));
+  return cand[0] || null;
+}
+
+const layoutPane = makePane($('#pLayout'), $('#stage'), {
+  id: 'layout', w: CW, h: CH, base: BASE, x0: CX, y0: CY, mirror, maxPxPerUnit: 240,
+  onZoom: (sc, b) => { $('#zoomlbl').textContent = t('zoom', (sc * b / (96 / 25.4) * 100).toFixed(0)); },
+  onHover: (x, y, e) => {
+    const c = pickLayout(x, y); const hv = c ? c._key : null;
+    if (hv !== hover) { hover = hv; renderAll(); }
+    showTip(c, e);
+  },
+  onClick: (x, y) => {
+    const c = pickLayout(x, y);
+    if (c) selectFromPane(c, 'layout');
+  }
+});
+
 const Z_TOP = ['bot_silk', 'bot_paste', 'bot_mask', 'bot_cu', 'inner', 'top_cu', 'top_mask', 'top_paste', 'drill', 'other', 'top_silk', 'outline'];
 const Z_BOT = ['top_silk', 'top_paste', 'top_mask', 'top_cu', 'inner', 'bot_cu', 'bot_mask', 'bot_paste', 'drill', 'other', 'bot_silk', 'outline'];
-let mirror = !!V.mirror;
+let dimOtherSide = false;
+
 function applyAppearance() {
   const r = document.documentElement.style;
   r.setProperty('--board', S.board || T().board);
   r.setProperty('--bg', S.bg || T().bg);
   r.setProperty('--hl', S.hl || T().hl);
   const order = mirror ? Z_BOT : Z_TOP;
+  const activeSidePrefix = mirror ? 'bot_' : 'top_';
   D.layers.forEach(L => {
     const el = layerEls[L.id];
     el.style.display = V.vis[L.id] ? '' : 'none';
     el.style.background = colorOf(L.base);
-    el.style.opacity = opOf(L.base);
+    let op = opOf(L.base);
+    if (dimOtherSide && (L.base.startsWith('top_') || L.base.startsWith('bot_')) && !L.base.startsWith(activeSidePrefix)) {
+      op *= 0.28;
+    }
+    el.style.opacity = op;
     el.style.zIndex = 1 + order.indexOf(L.base);
   });
   ov.style.zIndex = 50;
-  $('#viewtag').textContent = mirror ? t('viewBot') : t('viewTop');
+  $('#layoutTag').textContent = mirror ? t('viewBot') : t('viewTop');
+  $('#bSide').textContent = mirror ? t('sideBotBtn') : t('sideTopBtn');
+  $('#bSingle').textContent = `Shift+S: ${t('modes')[singleMode]}`;
+  $('#bSingle').classList.toggle('iso', singleMode === 1);
   $('#modTag').textContent = isModified() ? t('modified') : '';
   $('#cBoard').value = S.board || T().board; $('#cBg').value = S.bg || T().bg; $('#cHl').value = S.hl || T().hl;
   $('#rDim').value = S.dim;
   document.querySelectorAll('.theme').forEach(el => el.classList.toggle('on', el.dataset.k === S.theme));
   save();
 }
-function buildThemes() {
-  $('#themes').innerHTML = Object.entries(THEMES).map(([k, th]) =>
-    `<div class="theme" data-k="${k}" title="${th[S.lang]}"><div class="sw" style="background:${th.board}"><i class="cu" style="background:${th.colors.top_cu}"></i><i class="cu2" style="background:${th.colors.top_cu}"></i><i class="pad" style="background:${th.colors.top_mask}"></i><i class="silk" style="background:${th.colors.top_silk}"></i></div>${th[S.lang]}</div>`).join('');
-  document.querySelectorAll('.theme').forEach(el => el.onclick = () => {
-    S.theme = el.dataset.k; S.colors = {}; S.opacity = {}; S.board = S.bg = S.hl = null;
-    buildLayerPanel(); applyAppearance(); render();
-  });
-}
-function buildLayerPanel() {
-  const box = $('#layers'); box.innerHTML = '';
-  const order = Z_TOP.slice().reverse();
-  D.layers.slice().sort((a, b) => order.indexOf(a.base) - order.indexOf(b.base)).forEach(L => {
-    const row = document.createElement('div'); row.className = 'row';
-    row.title = L.file || '';
-    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span>${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L.base)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L.base)}">`;
-    const [cb, , col, rng] = row.children;
-    cb.onchange = () => { V.vis[L.id] = cb.checked; applyAppearance(); };
-    col.oninput = () => { S.colors[L.base] = col.value; syncSameBase(L, 'color', col.value); applyAppearance(); };
-    rng.oninput = () => { S.opacity[L.base] = +rng.value; syncSameBase(L, 'op', rng.value); applyAppearance(); };
-    row.dataset.base = L.base;
-    box.appendChild(row);
-  });
-}
-function syncSameBase(L, what, v) {
-  document.querySelectorAll(`#layers .row[data-base="${L.base}"]`).forEach(r => { r.children[what === 'color' ? 2 : 3].value = v; });
-}
-$('#cBoard').oninput = e => { S.board = e.target.value; applyAppearance(); };
-$('#cBg').oninput = e => { S.bg = e.target.value; applyAppearance(); };
-$('#cHl').oninput = e => { S.hl = e.target.value; applyAppearance(); };
-$('#rDim').oninput = e => { S.dim = +e.target.value; applyAppearance(); render(); };
-function preset(name) {
-  const has = b => D.layers.some(L => L.base === b);
+
+function applySideAndMode(targetMirror, mode, refit = false) {
+  mirror = targetMirror; V.mirror = mirror;
+  singleMode = mode; V.singleMode = mode;
+  $('#optMirror').checked = mirror;
+  const pfx = mirror ? 'bot_' : 'top_';
+  const opp = mirror ? 'top_' : 'bot_';
+  dimOtherSide = (mode === 2);
   D.layers.forEach(L => {
     const b = L.base;
-    V.vis[L.id] = name === 'all' ? !['top_paste', 'bot_paste', 'other'].includes(b)
-      : name === 'top' ? ['top_cu', 'top_silk', 'outline'].includes(b)
-      : name === 'bot' ? ['bot_cu', 'bot_silk', 'outline'].includes(b)
-      : ['top_silk', 'outline'].includes(b);
+    if (mode === 0) {
+      V.vis[L.id] = [pfx + 'cu', pfx + 'mask', pfx + 'silk', 'outline'].includes(b);
+    } else if (mode === 1) {
+      V.vis[L.id] = [pfx + 'cu', pfx + 'silk', 'outline'].includes(b);
+    } else {
+      V.vis[L.id] = [pfx + 'cu', pfx + 'silk', opp + 'cu', opp + 'silk', 'outline'].includes(b);
+    }
   });
-  if (name === 'all' && has('top_cu') && has('bot_cu')) D.layers.forEach(L => { if (L.base === 'inner') V.vis[L.id] = false; });
-  setMirror(name === 'bot');
-  buildLayerPanel(); applyAppearance(); render();
+  layoutPane.setMirror(mirror);
+  if (refit) layoutPane.fitAll(true);
+  if (D.photo) {
+    const targetPs = mirror ? 'bottom' : 'top';
+    if (D.photo[targetPs] && photoSide !== targetPs) switchPhotoSide(targetPs, true);
+  }
+  buildLayerPanel(); applyAppearance(); renderAll();
 }
-document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => preset(b.dataset.preset));
-/* 导出 / 导入 / 恢复 */
-$('#bExport').onclick = () => {
-  const bases = [...new Set(Object.keys(T().colors).concat(D.layers.map(L => L.base)))];
-  const cfg = {app: 'pcb-refdes-locator', type: 'colors', version: 1, theme: S.theme,
-    board: S.board || T().board, bg: S.bg || T().bg, hl: S.hl || T().hl, dim: S.dim,
-    colors: Object.fromEntries(bases.map(b => [b, colorOf(b)])), opacity: Object.fromEntries(bases.map(b => [b, opOf(b)]))};
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], {type: 'application/json'}));
-  a.download = `pcb-colors-${S.theme}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
-$('#bImport').onclick = () => $('#fImport').click();
-$('#fImport').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  try {
-    const cfg = JSON.parse(await f.text());
-    if (cfg.app !== 'pcb-refdes-locator' || !cfg.colors) throw 0;
-    S.theme = THEMES[cfg.theme] ? cfg.theme : S.theme;
-    S.colors = cfg.colors || {}; S.opacity = cfg.opacity || {};
-    S.board = cfg.board || null; S.bg = cfg.bg || null; S.hl = cfg.hl || null; if (cfg.dim != null) S.dim = +cfg.dim;
-    buildLayerPanel(); applyAppearance(); render(); $('#status').textContent = t('importOk');
-  } catch (err) { $('#status').textContent = t('importBad'); }
-};
-$('#bReset').onclick = () => {
-  const lang = S.lang; S = DEFAULT_S(); S.lang = lang;
-  V.vis = Object.fromEntries(D.layers.map(L => [L.id, L.on]));
-  setMirror(false); syncOpts(); buildLayerPanel(); applyAppearance(); render(); $('#status').textContent = t('resetOk');
-};
 
-/* ================= 视图变换 ================= */
-let tx = 0, ty = 0, s = 1, anim = null;
-function applyT() {
-  stage.style.transform = `translate(${tx}px,${ty}px) scale(${s})` + (mirror ? ` translate(${SW}px,0) scale(-1,1)` : '');
-  $('#zoomlbl').textContent = t('zoom', (s * BASE / (96 / 25.4) * 100).toFixed(0));
-}
-const minS = () => Math.min(view.clientWidth / SW, view.clientHeight / SH) * 0.5;
-const MAXS = () => 40 / BASE * 6;          // 约 40 屏幕像素/mm × 6
-function pdf2local(x, y) { let lx = (x - CX) * BASE; if (mirror) lx = SW - lx; return [lx, (y - CY) * BASE]; }
-function screen2pdf(X, Y) { let lx = (X - tx) / s; if (mirror) lx = SW - lx; return [lx / BASE + CX, (Y - ty) / s / BASE + CY]; }
-function animateTo(ntx, nty, ns, ms = 380) {
-  cancelAnimationFrame(anim);
-  const t0 = performance.now(), a = {tx, ty, s};
-  const step = now => {
-    let k = Math.min(1, (now - t0) / ms); k = 1 - Math.pow(1 - k, 3);
-    const sc = a.s * Math.pow(ns / a.s, k);
-    const vw = view.clientWidth / 2, vh = view.clientHeight / 2;
-    const c0x = (vw - a.tx) / a.s, c0y = (vh - a.ty) / a.s, c1x = (vw - ntx) / ns, c1y = (vh - nty) / ns;
-    const cx = c0x + (c1x - c0x) * k, cy = c0y + (c1y - c0y) * k;
-    s = sc; tx = vw - cx * s; ty = vh - cy * s; applyT();
-    if (k < 1) anim = requestAnimationFrame(step);
-  };
-  anim = requestAnimationFrame(step);
-}
-function fitBox(b, margin = 0.25, maxPxPerMm = 55, instant = false) {
-  const [ax, ay] = pdf2local(b[0], b[1]), [bx, by] = pdf2local(b[2], b[3]);
-  const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by);
-  const vw = view.clientWidth, vh = view.clientHeight;
-  const w = Math.max(x1 - x0, 1), h = Math.max(y1 - y0, 1);
-  let ns = Math.min(vw * (1 - margin * 2) / w, vh * (1 - margin * 2) / h);
-  ns = Math.max(minS(), Math.min(maxPxPerMm / BASE, ns));
-  const ntx = vw / 2 - ns * (x0 + x1) / 2, nty = vh / 2 - ns * (y0 + y1) / 2;
-  if (instant) { s = ns; tx = ntx; ty = nty; applyT(); } else animateTo(ntx, nty, ns);
-}
-const fitAll = instant => fitBox([CX, CY, CX + CW, CY + CH], 0.03, 1e9, instant);
-function zoomAt(X, Y, f) {
-  const ns = Math.max(minS(), Math.min(MAXS(), s * f)); f = ns / s;
-  tx = X - (X - tx) * f; ty = Y - (Y - ty) * f; s = ns; applyT();
-}
-function setMirror(m) { mirror = m; V.mirror = m; $('#optMirror').checked = m; applyAppearance(); applyT(); fitAll(true); }
-
-/* ================= 选择 & 渲染 ================= */
-let sel = [], hover = null;
-const opt = id => $('#' + id).checked;
-const expand = (b, m) => [b[0] - m, b[1] - m, b[2] + m, b[3] + m];
-const rectEl = (b, cls) => `<rect class="${cls}" x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="0.12"/>`;
-const unionBox = list => list.reduce((u, c) => [Math.min(u[0], c.bbox[0]), Math.min(u[1], c.bbox[1]), Math.max(u[2], c.bbox[2]), Math.max(u[3], c.bbox[3])], [1e9, 1e9, -1e9, -1e9]);
-function render() {
+function renderLayout() {
   let h = '';
   if (opt('optAll')) comps.forEach(c => h += rectEl(expand(c.bbox, 0.1), 'all'));
   const Sel = sel.map(r => byRef[r]);
@@ -425,10 +578,384 @@ function render() {
   }
   if (hover && !sel.includes(hover)) h += rectEl(expand(byRef[hover].bbox, 0.3), 'hov');
   ov.innerHTML = h;
+}
+
+/* ================= 2. 实物电路板照片 Pane（2D 单应矩阵 + 4 角校准） ================= */
+function solveHomography(src, dst) {
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v);
+  }
+  const n = 8, M = A.map((r, i) => r.concat([B[i]]));
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+    [M[c], M[piv]] = [M[piv], M[c]];
+    const d = M[c][c] || 1e-12;
+    for (let j = c; j <= n; j++) M[c][j] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) {
+      const f = M[r][c];
+      for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j];
+    }
+  }
+  return [...M.map(r => r[n]), 1];
+}
+const applyH = (H, x, y) => {
+  const d = H[6] * x + H[7] * y + H[8];
+  return [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d];
+};
+
+let photoPane = null, photoSide = 'top', calibOn = false, photoH = null, photoHInv = null;
+function photoSrcQuad(side) {
+  return side === 'bottom'
+    ? [[BO[2], BO[1]], [BO[0], BO[1]], [BO[0], BO[3]], [BO[2], BO[3]]]
+    : [[BO[0], BO[1]], [BO[2], BO[1]], [BO[2], BO[3]], [BO[0], BO[3]]];
+}
+function photoCorners(side) {
+  return V.photoCorners?.[side] || D.photo?.[side]?.corners;
+}
+function updatePhotoH() {
+  if (!D.photo || !D.photo[photoSide]) return;
+  const src = photoSrcQuad(photoSide), dst = photoCorners(photoSide);
+  photoH = solveHomography(src, dst);
+  photoHInv = solveHomography(dst, src);
+}
+function polyPts(box) {
+  const pts = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]].map(([x, y]) => applyH(photoH, x, y));
+  return pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+}
+function photoBox(box) {
+  const pts = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]].map(([x, y]) => applyH(photoH, x, y));
+  return [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+}
+function switchPhotoSide(side, instant = false) {
+  if (!D.photo || !D.photo[side]) return;
+  photoSide = side;
+  const P = D.photo[side];
+  $('#photoImg').src = P.src;
+  $('#photoOv').setAttribute('viewBox', `0 0 ${P.w} ${P.h}`);
+  $('#photoOv').setAttribute('width', P.w); $('#photoOv').setAttribute('height', P.h);
+  $('#photoTag').textContent = side === 'bottom' ? t('photoBot') : t('photoTop');
+  photoPane.setSize(P.w, P.h, 1, 0, 0);
+  updatePhotoH();
+  renderPhoto();
+  renderCalibHandles();
+  if (instant) photoPane.fitAll(true);
+}
+function renderPhoto() {
+  if (!D.photo || !photoH) return;
+  const P = D.photo[photoSide];
+  let h = '';
+  if (calibOn) {
+    const cs = photoCorners(photoSide);
+    h += `<polygon class="calib-poly" points="${cs.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+  }
+  const Sel = sel.map(r => byRef[r]);
+  if (Sel.length) {
+    if (opt('optDim') && S.dim > 0) {
+      let d = `M-100 -100h${P.w + 200}v${P.h + 200}h${-P.w - 200}Z`;
+      Sel.forEach(c => {
+        const b = expand(c.bbox, 0.6);
+        const pts = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, y]) => applyH(photoH, x, y));
+        d += `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}L${pts[1][0].toFixed(1)} ${pts[1][1].toFixed(1)}L${pts[2][0].toFixed(1)} ${pts[2][1].toFixed(1)}L${pts[3][0].toFixed(1)} ${pts[3][1].toFixed(1)}Z`;
+      });
+      h += `<path class="dim" fill-opacity="${S.dim * 0.85}" fill-rule="evenodd" d="${d}"/>`;
+    }
+    if (opt('optCross') && Sel.length <= 3) Sel.forEach(c => {
+      const [mx, my] = applyH(photoH, (c.bbox[0] + c.bbox[2]) / 2, (c.bbox[1] + c.bbox[3]) / 2);
+      h += `<line class="cross" x1="0" y1="${my.toFixed(1)}" x2="${P.w}" y2="${my.toFixed(1)}"/>`;
+      h += `<line class="cross" x1="${mx.toFixed(1)}" y1="0" x2="${mx.toFixed(1)}" y2="${P.h}"/>`;
+    });
+    Sel.forEach(c => {
+      c.pads.forEach(p => h += `<polygon class="pad" points="${polyPts(p.b)}"/>`);
+      h += `<polygon class="hl" points="${polyPts(expand(c.bbox, 0.4))}"/>`;
+    });
+  }
+  if (hover && !sel.includes(hover)) h += `<polygon class="hov" points="${polyPts(expand(byRef[hover].bbox, 0.3))}"/>`;
+  $('#photoOv').innerHTML = h;
+}
+function renderCalibHandles() {
+  const box = $('#calibPts'); box.innerHTML = '';
+  if (!calibOn || !D.photo || !D.photo[photoSide]) return;
+  const names = ['TL', 'TR', 'BR', 'BL'];
+  const cs = photoCorners(photoSide);
+  cs.forEach((pt, idx) => {
+    const el = document.createElement('div');
+    el.className = 'calib-pt';
+    el.style.left = pt[0] + 'px'; el.style.top = pt[1] + 'px';
+    el.innerHTML = `<span>${names[idx]}</span>`;
+    el.addEventListener('pointerdown', e => {
+      e.stopPropagation(); el.setPointerCapture(e.pointerId);
+      const onMove = ev => {
+        const r = $('#pPhoto').getBoundingClientRect();
+        const [ux, uy] = photoPane.screen2u(ev.clientX - r.left, ev.clientY - r.top);
+        const cur = (V.photoCorners[photoSide] || D.photo[photoSide].corners).map(p => [...p]);
+        cur[idx] = [Math.round(ux * 10) / 10, Math.round(uy * 10) / 10];
+        V.photoCorners = V.photoCorners || {};
+        V.photoCorners[photoSide] = cur;
+        el.style.left = cur[idx][0] + 'px'; el.style.top = cur[idx][1] + 'px';
+        updatePhotoH(); renderPhoto();
+      };
+      const onUp = () => {
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        save();
+      };
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+    });
+    box.appendChild(el);
+  });
+}
+
+if (D.photo) {
+  const initSide = D.photo.top ? 'top' : 'bottom';
+  const P0 = D.photo[initSide];
+  photoPane = makePane($('#pPhoto'), $('#photoStage'), {
+    id: 'photo', w: P0.w, h: P0.h, base: 1, maxPxPerUnit: 8,
+    onZoom: sc => { $('#photoZoom').textContent = t('zoomPct', (sc * 100).toFixed(0)); },
+    onHover: (px, py, e) => {
+      if (calibOn || !photoHInv) return;
+      const [bx, by] = applyH(photoHInv, px, py);
+      const c = pickLayout(bx, by, photoSide === 'bottom');
+      const hv = c ? c._key : null;
+      if (hv !== hover) { hover = hv; renderAll(); }
+      showTip(c, e);
+    },
+    onClick: (px, py) => {
+      if (calibOn || !photoHInv) return;
+      const [bx, by] = applyH(photoHInv, px, py);
+      const c = pickLayout(bx, by, photoSide === 'bottom');
+      if (c) selectFromPane(c, 'photo');
+    }
+  });
+  switchPhotoSide(initSide, true);
+  if (!D.photo.top || !D.photo.bottom) $('#phFlip').style.display = 'none';
+  $('#phFlip').onclick = () => switchPhotoSide(photoSide === 'top' && D.photo.bottom ? 'bottom' : 'top', true);
+  $('#phCalib').onclick = () => {
+    calibOn = !calibOn;
+    $('#phCalib').classList.toggle('on', calibOn);
+    $('#phReset').style.display = calibOn ? '' : 'none';
+    if (calibOn) $('#status').textContent = t('calibHint');
+    renderPhoto(); renderCalibHandles();
+  };
+  $('#phReset').onclick = () => {
+    if (V.photoCorners) delete V.photoCorners[photoSide];
+    save(); updatePhotoH(); renderPhoto(); renderCalibHandles();
+  };
+} else {
+  $('#vPhoto').style.display = 'none';
+}
+
+/* ================= 3. 原理图 Pane（多页 + 双向联动） ================= */
+let schPane = null, schPage = 0;
+function schItemsOn(pi) {
+  if (!D.schematic) return [];
+  const out = [];
+  for (const [ref, arr] of Object.entries(D.schematic.items)) {
+    for (const it of arr) if (it.p === pi) out.push({ref, b: it.b});
+  }
+  return out;
+}
+function pickSch(x, y) {
+  const inside = (b, m) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
+  const cand = schItemsOn(schPage).filter(it => inside(it.b, 4));
+  cand.sort((a, b) => (a.b[2] - a.b[0]) * (a.b[3] - a.b[1]) - (b.b[2] - b.b[0]) * (b.b[3] - b.b[1]));
+  return cand[0] ? byRef[cand[0].ref] : null;
+}
+function setSchPage(pi, instant = true) {
+  if (!D.schematic) return;
+  const pgs = D.schematic.pages;
+  schPage = (pi + pgs.length) % pgs.length;
+  const pg = pgs[schPage];
+  $('#schImg').src = pg.src;
+  $('#schImg').style.width = pg.w + 'px'; $('#schImg').style.height = pg.h + 'px';
+  $('#schOv').setAttribute('viewBox', `0 0 ${pg.w} ${pg.h}`);
+  $('#schOv').setAttribute('width', pg.w); $('#schOv').setAttribute('height', pg.h);
+  schPane.setSize(pg.w, pg.h, 1, 0, 0);
+  $('#schSel').value = String(schPage);
+  renderSch();
+  if (instant) schPane.fitAll(true);
+}
+function refreshSchSelect() {
+  if (!D.schematic) return;
+  const selSet = new Set(sel);
+  $('#schSel').innerHTML = D.schematic.pages.map((pg, i) => {
+    let n = 0;
+    selSet.forEach(r => { if ((D.schematic.items[r] || []).some(it => it.p === i)) n++; });
+    return `<option value="${i}" ${i === schPage ? 'selected' : ''}>${i + 1}/${D.schematic.pages.length} ${esc(pg.name)}${n ? ` ★(${n})` : ''}</option>`;
+  }).join('');
+}
+function renderSch() {
+  if (!D.schematic) return;
+  const pg = D.schematic.pages[schPage];
+  let h = '';
+  const hits = [];
+  sel.forEach(r => { (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) hits.push(it.b); }); });
+  if (hits.length) {
+    if (opt('optDim') && S.dim > 0) {
+      let d = `M-50 -50h${pg.w + 100}v${pg.h + 100}h${-pg.w - 100}Z`;
+      hits.forEach(b => { const eb = expand(b, 6); d += `M${eb[0]} ${eb[1]}H${eb[2]}V${eb[3]}H${eb[0]}Z`; });
+      h += `<path class="dim" fill-opacity="${S.dim * 0.72}" fill-rule="evenodd" d="${d}"/>`;
+    }
+    if (opt('optCross') && hits.length <= 4) hits.forEach(b => {
+      const mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2;
+      h += `<line class="cross" x1="0" y1="${my}" x2="${pg.w}" y2="${my}"/><line class="cross" x1="${mx}" y1="0" x2="${mx}" y2="${pg.h}"/>`;
+    });
+    hits.forEach(b => h += rectEl(expand(b, 3), 'hl'));
+  }
+  if (hover) {
+    (D.schematic.items[hover] || []).forEach(it => { if (it.p === schPage) h += rectEl(expand(it.b, 2), 'hov'); });
+  }
+  $('#schOv').innerHTML = h;
+  refreshSchSelect();
+}
+if (D.schematic && D.schematic.pages.length) {
+  const pg0 = D.schematic.pages[0];
+  schPane = makePane($('#pSch'), $('#schStage'), {
+    id: 'sch', w: pg0.w, h: pg0.h, base: 1, maxPxPerUnit: 8,
+    onZoom: sc => { $('#schZoom').textContent = t('zoomPct', (sc * 100).toFixed(0)); },
+    onHover: (x, y, e) => {
+      const c = pickSch(x, y); const hv = c ? c._key : null;
+      if (hv !== hover) { hover = hv; renderAll(); }
+      showTip(c, e);
+    },
+    onClick: (x, y) => {
+      const c = pickSch(x, y);
+      if (c) selectFromPane(c, 'sch');
+    }
+  });
+  refreshSchSelect();
+  setSchPage(0, true);
+  $('#schPrev').onclick = () => setSchPage(schPage - 1, true);
+  $('#schNext').onclick = () => setSchPage(schPage + 1, true);
+  $('#schSel').onchange = e => setSchPage(+e.target.value, true);
+} else {
+  $('#vSch').style.display = 'none';
+}
+
+/* ================= 视图切换 & 分屏拖拽 ================= */
+let activeViews = new Set((V.views || ['layout']).filter(v => v === 'layout' || (v === 'sch' && D.schematic) || (v === 'photo' && D.photo)));
+if (!activeViews.size) activeViews.add('layout');
+
+function applyViewLayout(refit = true) {
+  const hasSch = activeViews.has('sch') && !!D.schematic;
+  const hasLay = activeViews.has('layout');
+  const hasPho = activeViews.has('photo') && !!D.photo;
+  $('#pSch').style.display = hasSch ? '' : 'none';
+  $('#sp1').style.display = (hasSch && (hasLay || hasPho)) ? '' : 'none';
+  $('#rightStack').style.display = (hasLay || hasPho) ? 'flex' : 'none';
+  $('#rightStack').classList.toggle('row2', !hasSch && hasLay && hasPho);
+  $('#pLayout').style.display = hasLay ? '' : 'none';
+  $('#sp2').style.display = (hasLay && hasPho) ? '' : 'none';
+  $('#pPhoto').style.display = hasPho ? '' : 'none';
+  $('#sp2').className = 'split ' + ((!hasSch && hasLay && hasPho) ? 'v' : 'h');
+  if (hasSch && (hasLay || hasPho)) {
+    $('#pSch').style.flex = '0 0 44%';
+  } else {
+    $('#pSch').style.flex = '1';
+  }
+  $('#pLayout').style.flex = '1';
+  $('#pPhoto').style.flex = '1';
+  document.querySelectorAll('.vbtn').forEach(b => b.classList.toggle('on', activeViews.has(b.dataset.v)));
+  V.views = [...activeViews]; save();
+  if (refit) requestAnimationFrame(() => {
+    if (hasLay) layoutPane.fitAll(true);
+    if (hasSch) schPane.fitAll(true);
+    if (hasPho) photoPane.fitAll(true);
+    if (sel.length) zoomVisibleToSel(true);
+  });
+}
+document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => {
+  const v = b.dataset.v;
+  if (activeViews.has(v)) { if (activeViews.size > 1) activeViews.delete(v); }
+  else { activeViews.add(v); setFocus(v); }
+  applyViewLayout(true);
+});
+
+/* 拖拽分隔条 */
+function setupSplitter(sp, onDrag) {
+  sp.addEventListener('pointerdown', e => {
+    e.preventDefault(); sp.classList.add('on'); sp.setPointerCapture(e.pointerId);
+    const mv = ev => onDrag(ev);
+    const up = () => { sp.classList.remove('on'); sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); };
+    sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up);
+  });
+}
+setupSplitter($('#sp1'), e => {
+  const r = $('#panes').getBoundingClientRect();
+  const pct = Math.max(20, Math.min(75, (e.clientX - r.left) / r.width * 100));
+  $('#pSch').style.flex = `0 0 ${pct}%`;
+});
+setupSplitter($('#sp2'), e => {
+  const r = $('#rightStack').getBoundingClientRect();
+  const horiz = $('#rightStack').classList.contains('row2');
+  const pct = horiz ? Math.max(20, Math.min(80, (e.clientX - r.left) / r.width * 100))
+                    : Math.max(20, Math.min(80, (e.clientY - r.top) / r.height * 100));
+  $('#pLayout').style.flex = `0 0 ${pct}%`;
+  $('#pPhoto').style.flex = `0 0 ${100 - pct}%`;
+});
+
+/* ================= 联动选择 & 搜索 ================= */
+function renderAll() {
+  renderLayout();
+  renderPhoto();
+  renderSch();
   document.querySelectorAll('#list div').forEach(d => d.classList.toggle('sel', sel.includes(d.dataset.ref)));
 }
 
-/* ================= 搜索 ================= */
+function zoomVisibleToSel(instant = false) {
+  if (!sel.length) return;
+  const boxes = sel.map(r => byRef[r].bbox);
+  const ub = unionBox(boxes);
+  const m = sel.length === 1 ? 0.3 : 0.08, mx = sel.length === 1 ? 55 : 40;
+  if (activeViews.has('layout')) layoutPane.fitBox(ub, m, mx, instant);
+  if (activeViews.has('photo') && photoPane && photoH) {
+    const pbs = boxes.map(b => photoBox(b));
+    photoPane.fitBox(unionBox(pbs), m, 6, instant);
+  }
+  if (activeViews.has('sch') && schPane && D.schematic) {
+    let targetPage = schPage;
+    let curHits = [];
+    sel.forEach(r => (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) curHits.push(it.b); }));
+    if (!curHits.length) {
+      for (const r of sel) {
+        const arr = D.schematic.items[r];
+        if (arr && arr.length) { targetPage = arr[0].p; break; }
+      }
+      if (targetPage !== schPage) setSchPage(targetPage, true);
+      curHits = [];
+      sel.forEach(r => (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) curHits.push(it.b); }));
+    }
+    if (curHits.length) schPane.fitBox(unionBox(curHits), sel.length === 1 ? 0.32 : 0.1, 4.5, instant);
+  }
+}
+
+function setSel(refs, {fit = opt('optAuto'), status, autoSide = opt('optAutoSide')} = {}) {
+  sel = refs;
+  if (autoSide && refs.length) {
+    const sides = new Set(refs.map(r => byRef[r].side).filter(sd => sd !== 'THT'));
+    if (sides.size === 1) {
+      const wantBot = sides.has('B');
+      if (wantBot !== mirror || singleMode !== 0) {
+        applySideAndMode(wantBot, 0, wantBot !== mirror);
+      }
+    }
+  }
+  renderAll(); renderCards();
+  $('#status').textContent = status ?? (refs.length ? t('nHl', refs.length) : ($('#q').value.trim() ? t('notFound') : ''));
+  if (fit && refs.length) zoomVisibleToSel(false);
+  history.replaceState(null, '', refs.length ? '#' + encodeURIComponent($('#q').value.trim()) : location.pathname + location.search);
+}
+
+function selectFromPane(c, srcId) {
+  $('#q').value = c.ref;
+  const label = srcId === 'layout' ? t('srcLayout') : srcId === 'photo' ? t('srcPhoto') : t('srcSch');
+  setSel([c._key], {fit: true, status: t('clickPick', c.ref, label)});
+}
+
 const norm = x => (x || '').toUpperCase().replace(/[µμ]/g, 'U').replace(/Ω/g, '').replace(/\s+/g, ' ');
 comps.forEach(c => {
   const b = c.bom || {};
@@ -454,18 +981,13 @@ function resolve(q) {
   if (rest.length) comps.forEach(c => rest.every(x => c._hay.includes(x)) && out.add(c._key));
   return comps.filter(c => out.has(c._key)).map(c => c._key);
 }
-function setSel(refs, {fit = opt('optAuto'), status} = {}) {
-  sel = refs;
-  render(); renderCards();
-  $('#status').textContent = status ?? (refs.length ? t('nHl', refs.length) : ($('#q').value.trim() ? t('notFound') : ''));
-  if (fit && refs.length) fitBox(unionBox(refs.map(r => byRef[r])), refs.length === 1 ? 0.3 : 0.08, refs.length === 1 ? 55 : 40);
-  history.replaceState(null, '', refs.length ? '#' + encodeURIComponent($('#q').value.trim()) : location.pathname + location.search);
-}
 function runSearch(fit) {
   const q = $('#q').value;
   if (!q.trim()) { setSel([], {fit: false}); return; }
   setSel(resolve(q), {fit});
 }
+
+/* ================= 左侧卡片 / 联想 / 列表 / 外观 ================= */
 function coordText(c) {
   let x, y, note;
   if (D.coordMode === 'abs') {
@@ -504,12 +1026,12 @@ function renderCards() {
     return `<div class="card single" data-ref="${r}">${head}<table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table></div>`;
   }).join('') + (sel.length > MAX ? `<div class="hint">${t('more', sel.length - MAX)}</div>` : '');
   box.querySelectorAll('.card').forEach(el => {
-    el.onclick = e => { if (e.target.tagName !== 'A') fitBox(byRef[el.dataset.ref].bbox, 0.3, 55); };
-    el.onmouseenter = () => { hover = el.dataset.ref; render(); };
-    el.onmouseleave = () => { hover = null; render(); };
+    el.onclick = e => { if (e.target.tagName !== 'A') zoomVisibleToSel(false); };
+    el.onmouseenter = () => { hover = el.dataset.ref; renderAll(); };
+    el.onmouseleave = () => { hover = null; renderAll(); };
   });
 }
-/* 输入联想 */
+
 let sIdx = -1;
 function suggest() {
   const q = $('#q').value, box = $('#sugg');
@@ -547,7 +1069,6 @@ function clearAll() { $('#q').value = ''; $('#sugg').style.display = 'none'; set
 $('#clear').onclick = () => { clearAll(); $('#q').focus(); };
 function searchFor(q) { $('#q').value = q; $('#sugg').style.display = 'none'; runSearch(true); }
 
-/* 类别与列表 */
 function buildLists() {
   const cnt = {};
   comps.forEach(c => cnt[c.type] = (cnt[c.type] || 0) + 1);
@@ -561,82 +1082,121 @@ function buildLists() {
   $('#list').innerHTML = comps.map(c => `<div data-ref="${esc(c._key)}" class="${c.bom || mech.includes(c.type) ? '' : 'nobom'}" title="${esc(c.bom ? [c.bom.value, c.bom.pn].filter(Boolean).join(' ') : t('noBom'))}">${esc(c.ref)}</div>`).join('');
   document.querySelectorAll('#list div').forEach(d => {
     d.onclick = () => searchFor(byRef[d.dataset.ref].ref);
-    d.onmouseenter = () => { hover = d.dataset.ref; render(); };
-    d.onmouseleave = () => { hover = null; render(); };
+    d.onmouseenter = () => { hover = d.dataset.ref; renderAll(); };
+    d.onmouseleave = () => { hover = null; renderAll(); };
   });
 }
 
-/* ================= 鼠标交互 ================= */
-function pick(x, y) {
-  const inside = (b, m) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
-  const area = c => (c.bbox[2] - c.bbox[0]) * (c.bbox[3] - c.bbox[1]);
-  const pref = c => ((mirror ? c.side === 'B' : c.side === 'T') || c.side === 'THT') ? 0 : 1;
-  let cand = comps.filter(c => c.pads.some(p => inside(p.b, 0.07)));
-  if (!cand.length) cand = comps.filter(c => c.pads.length && inside(c.bbox, 0.2));
-  if (!cand.length) cand = comps.filter(c => c.label && inside(c.label, 0.07));
-  if (!cand.length) cand = comps.filter(c => !c.pads.length && inside(c.bbox, 0.07));
-  cand.sort((a, b) => pref(a) - pref(b) || area(a) - area(b));
-  return cand[0] || null;
+function buildThemes() {
+  $('#themes').innerHTML = Object.entries(THEMES).map(([k, th]) =>
+    `<div class="theme" data-k="${k}" title="${th[S.lang]}"><div class="sw" style="background:${th.board}"><i class="cu" style="background:${th.colors.top_cu}"></i><i class="cu2" style="background:${th.colors.top_cu}"></i><i class="pad" style="background:${th.colors.top_mask}"></i><i class="silk" style="background:${th.colors.top_silk}"></i></div>${th[S.lang]}</div>`).join('');
+  document.querySelectorAll('.theme').forEach(el => el.onclick = () => {
+    S.theme = el.dataset.k; S.colors = {}; S.opacity = {}; S.board = S.bg = S.hl = null;
+    buildLayerPanel(); applyAppearance(); renderAll();
+  });
 }
-let drag = null;
-view.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || e.target.closest('#zoombar')) return;
-  drag = {x: e.clientX, y: e.clientY, tx, ty, moved: false};
-  view.setPointerCapture(e.pointerId);
+function buildLayerPanel() {
+  const box = $('#layers'); box.innerHTML = '';
+  const order = Z_TOP.slice().reverse();
+  D.layers.slice().sort((a, b) => order.indexOf(a.base) - order.indexOf(b.base)).forEach(L => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.title = L.file || '';
+    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span>${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L.base)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L.base)}">`;
+    const [cb, , col, rng] = row.children;
+    cb.onchange = () => { V.vis[L.id] = cb.checked; applyAppearance(); };
+    col.oninput = () => { S.colors[L.base] = col.value; syncSameBase(L, 'color', col.value); applyAppearance(); };
+    rng.oninput = () => { S.opacity[L.base] = +rng.value; syncSameBase(L, 'op', rng.value); applyAppearance(); };
+    row.dataset.base = L.base;
+    box.appendChild(row);
+  });
+}
+function syncSameBase(L, what, v) {
+  document.querySelectorAll(`#layers .row[data-base="${L.base}"]`).forEach(r => { r.children[what === 'color' ? 2 : 3].value = v; });
+}
+$('#cBoard').oninput = e => { S.board = e.target.value; applyAppearance(); };
+$('#cBg').oninput = e => { S.bg = e.target.value; applyAppearance(); };
+$('#cHl').oninput = e => { S.hl = e.target.value; applyAppearance(); };
+$('#rDim').oninput = e => { S.dim = +e.target.value; applyAppearance(); renderAll(); };
+document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+  const name = b.dataset.preset;
+  if (name === 'top') return applySideAndMode(false, 0, true);
+  if (name === 'bot') return applySideAndMode(true, 0, true);
+  dimOtherSide = false;
+  D.layers.forEach(L => {
+    V.vis[L.id] = name === 'all' ? !['top_paste', 'bot_paste', 'other'].includes(L.base) : ['top_silk', 'outline'].includes(L.base);
+  });
+  mirror = false; V.mirror = false; $('#optMirror').checked = false; layoutPane.setMirror(false);
+  buildLayerPanel(); applyAppearance(); renderAll();
 });
-view.addEventListener('pointermove', e => {
-  const r = view.getBoundingClientRect();
-  if (drag) {
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; view.classList.add('drag'); cancelAnimationFrame(anim); }
-    if (drag.moved) { tx = drag.tx + dx; ty = drag.ty + dy; applyT(); tip.style.display = 'none'; return; }
-  }
-  if (e.target.closest('#zoombar')) { tip.style.display = 'none'; return; }
-  const [x, y] = screen2pdf(e.clientX - r.left, e.clientY - r.top);
-  const c = pick(x, y);
-  const hv = c ? c._key : null;
-  if (hv !== hover) { hover = hv; render(); }
-  if (c) {
-    tip.innerHTML = `<b>${esc(c.ref)}</b> <span class="badge ${c.side}">${t('side')[c.side]}</span> ${esc(c.bom?.value || '')}<br><span style="color:var(--muted)">${esc(c.bom ? [c.bom.pn, c.bom.pkg].filter(Boolean).join(' · ') : typeName(c.type))}</span>`;
-    tip.style.display = 'block';
-    const tw = tip.offsetWidth, th = tip.offsetHeight;
-    let lx = e.clientX - r.left + 16, ly = e.clientY - r.top + 16;
-    if (lx + tw > r.width - 8) lx -= tw + 28; if (ly + th > r.height - 8) ly -= th + 28;
-    tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
-  } else tip.style.display = 'none';
-});
-view.addEventListener('pointerup', e => {
-  if (!drag) return;
-  const moved = drag.moved; drag = null; view.classList.remove('drag');
-  if (moved) return;
-  const r = view.getBoundingClientRect();
-  const [x, y] = screen2pdf(e.clientX - r.left, e.clientY - r.top);
-  const c = pick(x, y);
-  if (c) { $('#q').value = c.ref; setSel([c._key], {fit: false, status: t('clickPick', c.ref)}); }
-});
-view.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (hover) { hover = null; render(); } });
-view.addEventListener('wheel', e => {
-  e.preventDefault(); cancelAnimationFrame(anim);
-  const r = view.getBoundingClientRect();
-  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
-}, {passive: false});
-view.addEventListener('dblclick', e => { if (e.target.closest('#zoombar')) return; const r = view.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); });
-$('#zin').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1.5);
-$('#zout').onclick = () => zoomAt(view.clientWidth / 2, view.clientHeight / 2, 1 / 1.5);
-$('#zfit').onclick = () => fitAll();
-$('#zsel').onclick = () => sel.length && fitBox(unionBox(sel.map(r => byRef[r])), sel.length === 1 ? 0.3 : 0.08, 55);
-function syncOpts() { for (const k in S.opts) $('#' + k).checked = !!S.opts[k]; }
-['optDim', 'optCross', 'optAll', 'optAuto'].forEach(id => $('#' + id).onchange = e => { S.opts[id] = e.target.checked; save(); render(); });
-$('#optMirror').onchange = e => setMirror(e.target.checked);
+$('#bExport').onclick = () => {
+  const bases = [...new Set(Object.keys(T().colors).concat(D.layers.map(L => L.base)))];
+  const cfg = {app: 'pcb-refdes-locator', type: 'colors', version: 2, theme: S.theme,
+    board: S.board || T().board, bg: S.bg || T().bg, hl: S.hl || T().hl, dim: S.dim,
+    colors: Object.fromEntries(bases.map(b => [b, colorOf(b)])), opacity: Object.fromEntries(bases.map(b => [b, opOf(b)])),
+    photoCorners: V.photoCorners || {}};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], {type: 'application/json'}));
+  a.download = `pcb-colors-${S.theme}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#bImport').onclick = () => $('#fImport').click();
+$('#fImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const cfg = JSON.parse(await f.text());
+    if (cfg.app !== 'pcb-refdes-locator' || !cfg.colors) throw 0;
+    S.theme = THEMES[cfg.theme] ? cfg.theme : S.theme;
+    S.colors = cfg.colors || {}; S.opacity = cfg.opacity || {};
+    S.board = cfg.board || null; S.bg = cfg.bg || null; S.hl = cfg.hl || null; if (cfg.dim != null) S.dim = +cfg.dim;
+    if (cfg.photoCorners) { V.photoCorners = cfg.photoCorners; updatePhotoH(); renderCalibHandles(); }
+    buildLayerPanel(); applyAppearance(); renderAll(); $('#status').textContent = t('importOk');
+  } catch (err) { $('#status').textContent = t('importBad'); }
+};
+$('#bReset').onclick = () => {
+  const lang = S.lang; S = DEFAULT_S(); S.lang = lang;
+  V.vis = Object.fromEntries(D.layers.map(L => [L.id, L.on]));
+  V.photoCorners = {}; updatePhotoH(); renderCalibHandles();
+  applySideAndMode(false, 0, true); syncOpts(); $('#status').textContent = t('resetOk');
+};
+
+/* ================= 顶部按钮 & 快捷键 ================= */
+function focusedPaneObj() {
+  if (focused === 'sch' && schPane && activeViews.has('sch')) return schPane;
+  if (focused === 'photo' && photoPane && activeViews.has('photo')) return photoPane;
+  return layoutPane;
+}
+$('#bSide').onclick = () => applySideAndMode(!mirror, singleMode, true);
+$('#bSingle').onclick = () => applySideAndMode(mirror, (singleMode + 1) % 3, false);
+$('#zin').onclick = () => { const p = focusedPaneObj(); p.zoomAt(p.el.clientWidth / 2, p.el.clientHeight / 2, 1.5); };
+$('#zout').onclick = () => { const p = focusedPaneObj(); p.zoomAt(p.el.clientWidth / 2, p.el.clientHeight / 2, 1 / 1.5); };
+$('#zfit').onclick = () => {
+  if (activeViews.has('layout')) layoutPane.fitAll();
+  if (activeViews.has('sch') && schPane) schPane.fitAll();
+  if (activeViews.has('photo') && photoPane) photoPane.fitAll();
+};
+$('#zsel').onclick = () => sel.length && zoomVisibleToSel(false);
+
+function syncOpts() { for (const k in S.opts) if ($('#' + k)) $('#' + k).checked = !!S.opts[k]; }
+['optAutoSide', 'optDim', 'optCross', 'optAll', 'optAuto'].forEach(id => $('#' + id).onchange = e => { S.opts[id] = e.target.checked; save(); renderAll(); });
+$('#optMirror').onchange = e => applySideAndMode(e.target.checked, singleMode, true);
+
 window.addEventListener('keydown', e => {
-  if (document.activeElement === $('#q') || e.target.tagName === 'INPUT') return;
+  if (e.shiftKey && (e.key === 'S' || e.key === 's') && document.activeElement !== $('#q')) {
+    e.preventDefault(); applySideAndMode(mirror, (singleMode + 1) % 3, false); return;
+  }
+  if (document.activeElement === $('#q') || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'f')) { e.preventDefault(); $('#q').focus(); $('#q').select(); }
   else if (e.key === 'Escape') clearAll();
-  else if (e.key.toLowerCase() === 'f') fitAll();
+  else if (e.key.toLowerCase() === 'f') $('#zfit').click();
+  else if (e.key.toLowerCase() === 'b') applySideAndMode(!mirror, singleMode, true);
 });
-window.addEventListener('resize', () => applyT());
+window.addEventListener('resize', () => {
+  if (activeViews.has('layout')) layoutPane.applyT();
+  if (activeViews.has('sch') && schPane) schPane.applyT();
+  if (activeViews.has('photo') && photoPane) photoPane.applyT();
+});
 
-/* ================= 语言 ================= */
+/* ================= 语言 & 启动 ================= */
 function applyLang() {
   document.documentElement.lang = S.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
@@ -647,14 +1207,15 @@ function applyLang() {
   $('#ttl').textContent = D.title + (S.lang === 'en' ? ' · Designator Locator' : ' · 位号定位');
   $('#srcinfo').textContent = `${t('src')}: ${D.sources.join(' + ')}`;
   $('#srcinfo').title = $('#srcinfo').textContent;
-  buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); applyT(); render(); renderCards();
+  if (D.photo) $('#photoTag').textContent = photoSide === 'bottom' ? t('photoBot') : t('photoTop');
+  buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); renderAll(); renderCards();
   if (sel.length) $('#status').textContent = t('nHl', sel.length);
 }
 $('#bLang').onclick = () => { S.lang = S.lang === 'en' ? 'zh' : 'en'; save(); applyLang(); };
 
-/* ================= 启动 ================= */
 syncOpts(); $('#optMirror').checked = mirror;
-applyLang(); fitAll(true);
+applyLang();
+applyViewLayout(true);
 if (location.hash.length > 1) searchFor(decodeURIComponent(location.hash.slice(1)));
 else $('#q').focus();
 </script>

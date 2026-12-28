@@ -4,6 +4,7 @@
 >
 > 把 PCB 图层与位号坐标打包成一个**零依赖、离线可双击打开**的 HTML 查看器：输入位号即自动缩放并高亮到对应焊盘，点击板面任意器件即可反查料号与参数。
 
+![3-Way Sync (Schematic + Layout + Real Board Photo)](docs/screenshots/sample_3way.png)
 ![Top U1 Highlight](docs/screenshots/u1_top_highlight.png)
 ![Bottom U2 & Layer Controls](docs/screenshots/u2_bottom_layers.png)
 
@@ -17,6 +18,13 @@
 - **多种搜索方式**：
   - 单个位号（`U1`）、多个位号（`U1 Q1 L1`）、范围（`R20-R30`）、整类（`TP` / `Q`）、通配符（`C5*`）、按参数值/料号/封装（`0.1uF`、`QFN`）。
   - 点击板面任意器件**反向查位号与 BOM**，悬停即时提示。
+- **三视图同屏与双向联动（v2）**：
+  - 顶部切换栏支持 **[原理图] [实物板] [Layout]** 自由组合（单屏 / 双栏 / 三栏可拖拽分屏）。
+  - **原理图联动**：支持 Altium Smart PDF 与嘉立创矢量 PDF 多页原理图，搜/点位号自动翻页并高亮，点击原理图器件反向定位 Layout 与实物板。
+  - **实物电路板照片联动**：支持正/反面实物照片（PDF 或图片），自动识别板边并通过单应变换把焊盘框精准映射到实物照片，内置「校准板角」拖拽微调。
+- **自动切层与快捷键**：
+  - 选到底面器件自动镜像切到底面（只显底层铜 + 底层阻焊 + 底层丝印），隐藏所有顶层；顶面器件反之。
+  - `Shift+S` 循环切换单层模式（**当前面完整 → 单层隔离 → 双面全显**），`B` 键一键翻转顶/底面。
 - **可自定义配色与图层**：
   - 8 套内置阻焊配色一键切换：**EDA 深色 / 绿油 / 黑油 / 蓝油 / 红油 / 白油 / 紫油 / 纸面**。
   - 每个图层（顶/底层铜、阻焊开窗、钢网、丝印、钻孔、板框、内层）、板底颜色、背景颜色、高亮颜色与压暗程度均可在网页内实时调节，自动保存至浏览器 `localStorage`，并支持导出 / 导入配色 JSON。
@@ -30,10 +38,10 @@
 
 ```bash
 # Antigravity 全局技能目录 (Windows PowerShell)
-git clone https://github.com/<your-name>/pcb-refdes-locator.git "$env:USERPROFILE\.gemini\config\skills\pcb-refdes-locator"
+git clone https://github.com/two52123-arch/pcb-refdes-locator.git "$env:USERPROFILE\.gemini\config\skills\pcb-refdes-locator"
 
 # macOS / Linux
-git clone https://github.com/<your-name>/pcb-refdes-locator.git ~/.gemini/config/skills/pcb-refdes-locator
+git clone https://github.com/two52123-arch/pcb-refdes-locator.git ~/.gemini/config/skills/pcb-refdes-locator
 ```
 
 安装后即可在对话中直接说：「帮我做一个 PCB 位号搜索高亮页面」，助手会引导你导出并上传所需文件。
@@ -69,6 +77,17 @@ python scripts/build_viewer.py \
   -o output.html
 ```
 > 导出步骤见 [references/export_jlceda.md](references/export_jlceda.md)。
+
+### 4. 附加原理图与实物照片（可选，三视图联动）
+```bash
+python scripts/build_viewer.py \
+  --altium-pdf path/to/PCBlayers.pdf \
+  --bom path/to/BOM.xlsx \
+  --sch-pdf path/to/Schematic.pdf \
+  --photo-pdf path/to/BoardPhotos.pdf \
+  -o output.html
+```
+> 也可用 `--photo-top top.png --photo-bottom bottom.png` 分别传入正反面照片。
 
 ---
 

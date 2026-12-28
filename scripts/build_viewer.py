@@ -8,6 +8,8 @@
   # 路径 B：Gerber 压缩包/文件夹 + 坐标文件（嘉立创EDA / Altium / KiCad）
   python build_viewer.py --gerber Gerber.zip --pnp 坐标文件.csv [--bom BOM.csv] -o out.html
 
+  # 附加原理图与实物照片（可选，支持三视图同屏联动）
+  python build_viewer.py --altium-pdf PCBlayers.pdf --sch-pdf Schematic.pdf --photo-pdf Photo.pdf -o out.html
 可选：--title 标题  --theme eda|green|black|blue|red|white|purple|paper  --lang zh|en  --px-per-mm 28
 """
 import argparse
@@ -74,6 +76,25 @@ def build(args, log=print):
         log(f"[bom] 已匹配 {len(comps) - len(missing)}/{len(comps)}；PCB 有但 BOM 无：{len(missing)}；BOM 有但 PCB 无：{len(extra)}"
             + (f"（{', '.join(extra[:15])}{' …' if len(extra) > 15 else ''}）" if extra else ""))
 
+    schematic = None
+    if getattr(args, "sch_pdf", None):
+        import src_schematic
+        schematic = src_schematic.extract(args.sch_pdf, known_refs=[c["ref"] for c in comps], log=log)
+        sources.append(Path(args.sch_pdf).name)
+
+    photo = None
+    if getattr(args, "photo_pdf", None) or getattr(args, "photo_top", None) or getattr(args, "photo_bottom", None):
+        import src_photo
+        photo = src_photo.extract(
+            photo_pdf=getattr(args, "photo_pdf", None),
+            photo_top=getattr(args, "photo_top", None),
+            photo_bottom=getattr(args, "photo_bottom", None),
+            log=log,
+        )
+        for p in (getattr(args, "photo_pdf", None), getattr(args, "photo_top", None), getattr(args, "photo_bottom", None)):
+            if p:
+                sources.append(Path(p).name)
+
     data = {
         "app": "pcb-refdes-locator",
         "title": args.title or board.get("title") or Path(sources[0]).stem,
@@ -86,6 +107,8 @@ def build(args, log=print):
         "layers": layers,
         "types": types_table(comps),
         "components": comps,
+        "schematic": schematic,
+        "photo": photo,
         "defaults": {"theme": args.theme, "lang": args.lang},
     }
     tpl = (HERE / "viewer_template.html").read_text(encoding="utf-8")
@@ -102,6 +125,8 @@ def build(args, log=print):
         "output": str(out), "sizeMB": round(out.stat().st_size / 1048576, 2), "components": len(comps),
         "withPads": sum(1 for c in comps if c["pads"]), "sides": sides, "layers": [l["id"] for l in layers],
         "withBom": sum(1 for c in comps if c.get("bom") and not c["bom"].get("_fromPnp")),
+        "schItems": len(schematic["items"]) if schematic else 0,
+        "photoSides": list(photo.keys()) if photo else [],
     }
     log("[done] " + json.dumps(summary, ensure_ascii=False))
     if board.get("_tmp"):
@@ -116,6 +141,10 @@ def main(argv=None):
     src.add_argument("--gerber", help="Gerber 压缩包 .zip 或解压后的文件夹")
     ap.add_argument("--pnp", help="坐标文件（Pick and Place，CSV/TXT/XLSX），Gerber 模式必填")
     ap.add_argument("--bom", action="append", help="BOM（CSV/XLSX/PDF），可多次指定")
+    ap.add_argument("--sch-pdf", help="原理图 PDF（Altium Smart PDF 或嘉立创矢量 PDF）")
+    ap.add_argument("--photo-pdf", help="实物电路板照片 PDF（第1页正面，第2页背面）")
+    ap.add_argument("--photo-top", help="实物电路板正面照片（PNG/JPG/WEBP）")
+    ap.add_argument("--photo-bottom", help="实物电路板背面照片（PNG/JPG/WEBP）")
     ap.add_argument("-o", "--output", required=True, help="输出 HTML 路径")
     ap.add_argument("--title", help="页面标题")
     ap.add_argument("--theme", default="eda", choices=THEMES, help="默认配色方案")

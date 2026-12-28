@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""自动化测试：用自带 60×40 mm 测试小板验证 Gerber + PnP + BOM 完整流程。"""
+"""自动化测试：用自带 60×40 mm 测试小板验证 Gerber + PnP + BOM + 原理图 + 实物照片完整流程。"""
 import json
 import re
 import sys
@@ -15,10 +15,10 @@ import make_sample_board  # noqa: E402
 
 
 class TestSampleBoardBuild(unittest.TestCase):
-    def test_gerber_pnp_bom_roundtrip(self):
+    def test_gerber_pnp_bom_sch_photo_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp)
-            zpath, pnp_path, bom_path = make_sample_board.make_sample(tdir / "board")
+            zpath, pnp_path, bom_path, sch_path, photo_path = make_sample_board.make_sample(tdir / "board")
             out_html = tdir / "out_sample.html"
 
             class Args:
@@ -26,6 +26,10 @@ class TestSampleBoardBuild(unittest.TestCase):
                 gerber = str(zpath)
                 pnp = str(pnp_path)
                 bom = [str(bom_path)]
+                sch_pdf = str(sch_path)
+                photo_pdf = str(photo_path)
+                photo_top = None
+                photo_bottom = None
                 output = str(out_html)
                 title = "Sample 60x40 Board"
                 theme = "green"
@@ -36,6 +40,8 @@ class TestSampleBoardBuild(unittest.TestCase):
             self.assertEqual(summary["components"], 10)
             self.assertEqual(summary["withPads"], 10)
             self.assertEqual(summary["withBom"], 10)
+            self.assertEqual(summary["schItems"], 10)
+            self.assertEqual(set(summary["photoSides"]), {"top", "bottom"})
 
             html = out_html.read_text(encoding="utf-8")
             self.assertNotIn("/*__DATA__*/null", html)
@@ -55,6 +61,8 @@ class TestSampleBoardBuild(unittest.TestCase):
                 self.assertEqual(by_ref[ref]["side"], "B")
             for ref in ("U1", "R1", "R2", "C1", "C2", "LED1"):
                 self.assertEqual(by_ref[ref]["side"], "T")
+            self.assertEqual(len(data["schematic"]["pages"]), 2)
+            self.assertEqual(data["photo"]["top"]["corners"], [[100, 80], [701, 80], [701, 481], [100, 481]])
 
 
 if __name__ == "__main__":

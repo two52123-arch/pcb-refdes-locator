@@ -44,6 +44,8 @@ Run `scripts/build_viewer.py`:
   python scripts/build_viewer.py \
     --altium-pdf "<path/to/PCBlayers.pdf>" \
     --bom "<path/to/BOM.xlsx_or_csv_or_pdf>" \
+    --sch-pdf "<path/to/Schematic.pdf>" \
+    --photo-pdf "<path/to/BoardPhotos.pdf>" \
     --title "<Board Name>" \
     -o "<path/to/output.html>"
   ```
@@ -53,12 +55,16 @@ Run `scripts/build_viewer.py`:
     --gerber "<path/to/Gerber.zip>" \
     --pnp "<path/to/PickAndPlace.csv>" \
     --bom "<path/to/BOM.csv>" \
+    --sch-pdf "<path/to/Schematic.pdf>" \
+    --photo-top "<path/to/top.jpg>" --photo-bottom "<path/to/bottom.jpg>" \
     --title "<Board Name>" \
     --theme green \
     -o "<path/to/output.html>"
   ```
 
 Options:
+- `--sch-pdf`: Schematic PDF (Altium Smart PDF or JLCEDA vector PDF) for 2-way schematic sync
+- `--photo-pdf` / `--photo-top` / `--photo-bottom`: Real PCB board photos (auto-cropped & 4-corner calibratable)
 - `--theme`: `eda` (default) | `green` | `black` | `blue` | `red` | `white` | `purple` | `paper`
 - `--lang`: `zh` (default) | `en`
 - `--px-per-mm`: rasterization resolution (default ~28 px/mm for PDF, auto-scaled up to 4200 px for Gerber)

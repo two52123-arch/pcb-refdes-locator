@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-"""生成一块 60×40 mm 双面测试小板（Gerber ZIP + 嘉立创格式坐标 CSV + BOM CSV），用于自测与截图。"""
+"""生成一块 60×40 mm 双面测试小板（Gerber ZIP + 嘉立创格式坐标 CSV + BOM CSV + 原理图 PDF + 实物照片 PDF），用于自测与截图。"""
 import argparse
 import csv
 import io
 import zipfile
 from pathlib import Path
+
+import pymupdf as fitz
+from PIL import Image, ImageDraw
 
 
 def _mm(v):
@@ -33,27 +36,22 @@ def _draw_rect_outline(lines, x0, y0, x1, y1, ap_code="D10"):
 def _build_gerbers():
     W, H = 60.0, 40.0
 
-    # ---- 器件定义 ----
-    # U1: QFN-16 + 中心散热焊盘 (30, 20)
     u1_pads = [(30.0, 20.0, 2.4, 2.4)]
-    for i, off in enumerate((-0.975, -0.325, 0.325, 0.975)):
-        u1_pads.append((30.0 + off, 22.1, 0.35, 0.8))   # top
-        u1_pads.append((30.0 + off, 17.9, 0.35, 0.8))   # bottom
-        u1_pads.append((27.9, 20.0 + off, 0.8, 0.35))   # left
-        u1_pads.append((32.1, 20.0 + off, 0.8, 0.35))   # right
+    for off in (-0.975, -0.325, 0.325, 0.975):
+        u1_pads.append((30.0 + off, 22.1, 0.35, 0.8))
+        u1_pads.append((30.0 + off, 17.9, 0.35, 0.8))
+        u1_pads.append((27.9, 20.0 + off, 0.8, 0.35))
+        u1_pads.append((32.1, 20.0 + off, 0.8, 0.35))
 
-    # 顶层贴片阻容 LED
     r1_pads = [(13.2, 28.0, 0.8, 0.9), (14.8, 28.0, 0.8, 0.9)]
     r2_pads = [(13.2, 23.0, 0.8, 0.9), (14.8, 23.0, 0.8, 0.9)]
     c1_pads = [(19.0, 28.0, 1.0, 1.3), (21.0, 28.0, 1.0, 1.3)]
     c2_pads = [(19.0, 23.0, 1.0, 1.3), (21.0, 23.0, 1.0, 1.3)]
     led1_pads = [(43.2, 28.0, 0.8, 0.9), (44.8, 28.0, 0.8, 0.9)]
 
-    # J1: 4-pin 2.54mm 通孔排针，中心 (10, 10)
     j1_xs = [6.19, 8.73, 11.27, 13.81]
     j1_pads = [(x, 10.0, 1.7) for x in j1_xs]
 
-    # 底层 U2: SOIC-8 (44, 14)
     u2_pads = []
     for y in (15.905, 14.635, 13.365, 12.095):
         u2_pads.append((41.3, y, 1.5, 0.6))
@@ -109,36 +107,32 @@ def _build_gerbers():
         (38.8, 10.0, 41.3, 12.095),
     ]
 
-    # 板框
     gko = _gbr_header("Board Outline") + ["%ADD10C,0.1500*%"]
     _draw_rect_outline(gko, 0.0, 0.0, W, H)
     gko.append("M02*")
 
-    # 顶层丝印
     gto = _gbr_header("Top Silkscreen") + ["%ADD10C,0.1500*%"]
     for bx0, by0, bx1, by1 in [
-        (27.2, 17.2, 32.8, 22.8),    # U1
-        (12.5, 27.2, 15.5, 28.8),    # R1
-        (12.5, 22.2, 15.5, 23.8),    # R2
-        (18.2, 27.0, 21.8, 29.0),    # C1
-        (18.2, 22.0, 21.8, 24.0),    # C2
-        (42.5, 27.2, 45.5, 28.8),    # LED1
-        (4.8, 8.5, 15.2, 11.5),      # J1
+        (27.2, 17.2, 32.8, 22.8),
+        (12.5, 27.2, 15.5, 28.8),
+        (12.5, 22.2, 15.5, 23.8),
+        (18.2, 27.0, 21.8, 29.0),
+        (18.2, 22.0, 21.8, 24.0),
+        (42.5, 27.2, 45.5, 28.8),
+        (4.8, 8.5, 15.2, 11.5),
     ]:
         _draw_rect_outline(gto, bx0, by0, bx1, by1)
     gto.append("M02*")
 
-    # 底层丝印
     gbo = _gbr_header("Bottom Silkscreen") + ["%ADD10C,0.1500*%"]
     for bx0, by0, bx1, by1 in [
-        (42.0, 11.4, 46.0, 16.6),    # U2
-        (30.5, 9.2, 33.5, 10.8),     # R3
-        (36.5, 9.2, 39.5, 10.8),     # C3
+        (42.0, 11.4, 46.0, 16.6),
+        (30.5, 9.2, 33.5, 10.8),
+        (36.5, 9.2, 39.5, 10.8),
     ]:
         _draw_rect_outline(gbo, bx0, by0, bx1, by1)
     gbo.append("M02*")
 
-    # 钻孔 (Excellon)
     drl = [
         "M48",
         "METRIC,TZ",
@@ -159,17 +153,95 @@ def _build_gerbers():
     }
 
 
+def _make_sample_schematic(path):
+    doc = fitz.open()
+    # Sheet 1: U1, R1, R2, C1, C2, LED1, J1
+    p0 = doc.new_page(width=842, height=595)
+    p0.draw_rect(fitz.Rect(20, 20, 822, 575), color=(0.15, 0.25, 0.45), width=1.2)
+    p0.insert_text((36, 46), "Sample 60x40 Board - Sheet 1 (Power & MCU)", fontsize=14, color=(0.1, 0.2, 0.4))
+    syms1 = [
+        ("U1", "DEMO_CTRL", fitz.Rect(350, 200, 490, 340)),
+        ("J1", "PWR_IN 4P", fitz.Rect(80, 220, 170, 320)),
+        ("R1", "10k", fitz.Rect(220, 160, 280, 195)),
+        ("R2", "1k", fitz.Rect(220, 320, 280, 355)),
+        ("C1", "10uF", fitz.Rect(230, 230, 285, 275)),
+        ("C2", "100nF", fitz.Rect(550, 220, 605, 265)),
+        ("LED1", "Green", fitz.Rect(560, 310, 620, 350)),
+    ]
+    for ref, val, r in syms1:
+        p0.draw_rect(r, color=(0.6, 0.1, 0.1), fill=(1, 0.99, 0.92), width=1.4)
+        p0.insert_text((r.x0 + 8, r.y0 - 6), ref, fontsize=12, color=(0, 0, 0))
+        p0.insert_text((r.x0 + 8, r.y0 + 22), val, fontsize=10, color=(0.2, 0.2, 0.2))
+    p0.draw_line((170, 250), (350, 250), color=(0, 0.45, 0), width=1.2)
+    p0.draw_line((490, 250), (550, 250), color=(0, 0.45, 0), width=1.2)
+
+    # Sheet 2: U2, R3, C3
+    p1 = doc.new_page(width=842, height=595)
+    p1.draw_rect(fitz.Rect(20, 20, 822, 575), color=(0.15, 0.25, 0.45), width=1.2)
+    p1.insert_text((36, 46), "Sample 60x40 Board - Sheet 2 (OpAmp)", fontsize=14, color=(0.1, 0.2, 0.4))
+    syms2 = [
+        ("U2", "LM358", fitz.Rect(360, 220, 480, 320)),
+        ("R3", "4.7k", fitz.Rect(220, 240, 280, 275)),
+        ("C3", "100nF", fitz.Rect(550, 240, 605, 285)),
+    ]
+    for ref, val, r in syms2:
+        p1.draw_rect(r, color=(0.6, 0.1, 0.1), fill=(1, 0.99, 0.92), width=1.4)
+        p1.insert_text((r.x0 + 8, r.y0 - 6), ref, fontsize=12, color=(0, 0, 0))
+        p1.insert_text((r.x0 + 8, r.y0 + 22), val, fontsize=10, color=(0.2, 0.2, 0.2))
+    p1.draw_line((280, 260), (360, 260), color=(0, 0.45, 0), width=1.2)
+    p1.draw_line((480, 260), (550, 260), color=(0, 0.45, 0), width=1.2)
+    doc.save(path)
+
+
+def _make_sample_photo(path):
+    """生成 2 页白底正视仿真实物照片 PDF（60×40 mm 比例），用于测试和演示。"""
+    doc = fitz.open()
+    pw, ph = 800, 560
+    bx0, by0, bw, bh = 100, 80, 600, 400
+    sx = bw / 60.0
+
+    def render_side(is_bot):
+        im = Image.new("RGB", (pw, ph), (248, 248, 248))
+        d = ImageDraw.Draw(im)
+        d.rectangle([bx0, by0, bx0 + bw, by0 + bh], fill=(14, 92, 52), outline=(8, 60, 34), width=3)
+        def mp(x_mm, y_mm):
+            u = (60.0 - x_mm) if is_bot else x_mm
+            return bx0 + u * sx, by0 + (40.0 - y_mm) * sx
+        # 焊盘/器件仿真外观
+        if not is_bot:
+            cx, cy = mp(30, 20)
+            d.rectangle([cx - 22, cy - 22, cx + 22, cy + 22], fill=(32, 32, 36), outline=(210, 210, 210), width=2)
+            for x_mm, y_mm in [(14, 28), (14, 23), (20, 28), (20, 23), (44, 28)]:
+                px, py = mp(x_mm, y_mm)
+                d.rectangle([px - 10, py - 6, px + 10, py + 6], fill=(180, 140, 70), outline=(230, 230, 230))
+            for x_mm in (6.19, 8.73, 11.27, 13.81):
+                px, py = mp(x_mm, 10)
+                d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=(210, 190, 110), outline=(30, 30, 30))
+        else:
+            cx, cy = mp(44, 14)
+            d.rectangle([cx - 26, cy - 18, cx + 26, cy + 18], fill=(32, 32, 36), outline=(210, 210, 210), width=2)
+            for x_mm, y_mm in [(32, 10), (38, 10)]:
+                px, py = mp(x_mm, y_mm)
+                d.rectangle([px - 10, py - 6, px + 10, py + 6], fill=(180, 140, 70), outline=(230, 230, 230))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        pg = doc.new_page(width=pw, height=ph)
+        pg.insert_image(pg.rect, stream=buf.getvalue())
+
+    render_side(False)
+    render_side(True)
+    doc.save(path)
+
+
 def make_sample(out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    # 1. Gerber ZIP
     zip_path = out / "sample_gerber.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, content in _build_gerbers().items():
             z.writestr(name, content)
 
-    # 2. 嘉立创格式 PnP CSV (UTF-8 BOM)
     pnp_rows = [
         ["Designator", "Mid X", "Mid Y", "Layer", "Rotation", "Footprint", "Comment"],
         ["U1", "30.00mm", "20.00mm", "TopLayer", "0", "QFN-16_L4.0-W4.0-P0.65-BL-EP2.4", "DEMO_CTRL"],
@@ -188,7 +260,6 @@ def make_sample(out_dir):
     pnp_path = out / "sample_pnp.csv"
     pnp_path.write_bytes(b"\xef\xbb\xbf" + pnp_buf.getvalue().encode("utf-8"))
 
-    # 3. BOM CSV
     bom_rows = [
         ["No.", "Quantity", "Comment", "Designator", "Footprint", "Value", "Manufacturer Part", "Manufacturer", "Supplier Part"],
         ["1", "1", "DEMO_CTRL", "U1", "QFN-16", "DEMO_CTRL", "DEMO-QFN16", "OpenHardware", "C100001"],
@@ -205,12 +276,16 @@ def make_sample(out_dir):
     csv.writer(bom_buf).writerows(bom_rows)
     bom_path = out / "sample_bom.csv"
     bom_path.write_bytes(b"\xef\xbb\xbf" + bom_buf.getvalue().encode("utf-8"))
-    return zip_path, pnp_path, bom_path
+
+    sch_path = out / "sample_schematic.pdf"
+    _make_sample_schematic(sch_path)
+    photo_path = out / "sample_photo.pdf"
+    _make_sample_photo(photo_path)
+    return zip_path, pnp_path, bom_path, sch_path, photo_path
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("-o", "--out", default=str(Path(__file__).resolve().parents[1] / "tests" / "sample_board"))
     args = ap.parse_args()
-    z, p, b = make_sample(args.out)
-    print("generated:", z, p, b)
+    print("generated:", *make_sample(args.out))

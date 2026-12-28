@@ -87,18 +87,37 @@ def _valid(b):
 
 
 def _board_outline(page, region):
-    """在丝印页上找贯穿元件区域的长直线，推断板框；找不到就用元件区域。"""
+    """在丝印页上找包围元件区域的闭合板框矩形（避免误把图框标题栏算入）。"""
     rx0, ry0, rx1, ry1 = region
     rw, rh = rx1 - rx0, ry1 - ry0
     hs, vs = [], []
     for d in page.get_drawings():
         r = d["rect"]
-        if r.height < 2 and 0.8 * rw <= r.width <= 1.6 * rw and ry0 - 0.25 * rh <= r.y0 <= ry1 + 0.25 * rh \
-                and min(r.x1, rx1) - max(r.x0, rx0) >= 0.8 * rw:
+        if r.height < 2 and 0.75 * rw <= r.width <= 1.5 * rw and ry0 - 0.15 * rh <= r.y0 <= ry1 + 0.15 * rh \
+                and min(r.x1, rx1) - max(r.x0, rx0) >= 0.75 * rw:
             hs.append(r)
-        if r.width < 2 and 0.8 * rh <= r.height <= 1.6 * rh and rx0 - 0.25 * rw <= r.x0 <= rx1 + 0.25 * rw \
-                and min(r.y1, ry1) - max(r.y0, ry0) >= 0.8 * rh:
+        if r.width < 2 and 0.75 * rh <= r.height <= 1.5 * rh and rx0 - 0.15 * rw <= r.x0 <= rx1 + 0.15 * rw \
+                and min(r.y1, ry1) - max(r.y0, ry0) >= 0.75 * rh:
             vs.append(r)
+    # 优先找能围成闭合矩形且包含元件区域的最小矩形
+    best = None
+    for i, h1 in enumerate(hs):
+        for h2 in hs[i + 1:]:
+            ty, by = min(h1.y0, h2.y0), max(h1.y0, h2.y0)
+            if by - ty < 0.7 * rh:
+                continue
+            lx = max(h1.x0, h2.x0)
+            rx = min(h1.x1, h2.x1)
+            if rx - lx < 0.7 * rw:
+                continue
+            has_l = any(abs(v.x0 - lx) < 3 and v.y0 <= ty + 3 and v.y1 >= by - 3 for v in vs)
+            has_r = any(abs(v.x0 - rx) < 3 and v.y0 <= ty + 3 and v.y1 >= by - 3 for v in vs)
+            if has_l and has_r:
+                area = (rx - lx) * (by - ty)
+                if best is None or area < best[0]:
+                    best = (area, [lx, ty, rx, by])
+    if best is not None:
+        return best[1], True
     xs, ys = [], []
     for r in hs:
         xs += [r.x0, r.x1]; ys += [r.y0, r.y1]
@@ -172,14 +191,17 @@ def extract(pdf_path, px_per_mm=28.35, log=print):
                 cur["pads"].append({"n": n, "b": b})
     log(f"[altium] 书签中元件 {len(comps)} 个，含焊盘的 {sum(1 for c in comps.values() if c['pads'])} 个")
 
-    # ---- 板框 / 裁剪范围（pt）
-    region = box_union([p["b"] for c in comps.values() for p in c["pads"]] +
-                       [c["label"] for c in comps.values() if _valid(c["label"])])
+    # ---- 板框 / 裁剪范围（pt）：优先用有焊盘的器件范围，避免板外装配注释/跳线帽拉偏板框
+    pad_boxes = [p["b"] for c in comps.values() for p in c["pads"]]
+    region = box_union(pad_boxes) if pad_boxes else box_union(
+        [c["label"] for c in comps.values() if _valid(c["label"])])
+    all_region = box_union(pad_boxes + [c["label"] for c in comps.values() if _valid(c["label"])])
     silk_pi = next((pi for pi, t in layer_pages if classify_layer(t) == "top_silk"), layer_pages[0][0])
     outline, found = _board_outline(doc[silk_pi], region)
     log(f"[altium] 板框{'识别成功' if found else '未识别，使用元件范围'}：{(outline[2]-outline[0])*PT2MM:.1f} × {(outline[3]-outline[1])*PT2MM:.1f} mm")
     m = max(6.0, 0.03 * max(outline[2] - outline[0], outline[3] - outline[1]))
-    clip_pt = fitz.Rect(outline[0] - m, outline[1] - m, outline[2] + m, outline[3] + m)
+    clip_base = outline if found else all_region
+    clip_pt = fitz.Rect(clip_base[0] - m, clip_base[1] - m, clip_base[2] + m, clip_base[3] + m)
 
     # ---- 渲染图层（同一页多个图层时合并名称）
     z = px_per_mm * PT2MM                  # px / pt
