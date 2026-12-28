@@ -476,14 +476,15 @@ D.layers.forEach(L => {
   if (V.vis[L.id] === undefined) V.vis[L.id] = L.on;
 });
 
-function pickLayout(x, y, preferBot = mirror) {
+function pickLayout(x, y, preferBot = mirror, allowOpposite = (singleMode === 2)) {
   const inside = (b, m) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
   const area = c => (c.bbox[2] - c.bbox[0]) * (c.bbox[3] - c.bbox[1]);
   const pref = c => ((preferBot ? c.side === 'B' : c.side === 'T') || c.side === 'THT') ? 0 : 1;
-  let cand = comps.filter(c => c.pads.some(p => inside(p.b, 0.08)));
-  if (!cand.length) cand = comps.filter(c => c.pads.length && inside(c.bbox, 0.25));
-  if (!cand.length) cand = comps.filter(c => c.label && inside(c.label, 0.08));
-  if (!cand.length) cand = comps.filter(c => !c.pads.length && inside(c.bbox, 0.08));
+  const pool = allowOpposite ? comps : comps.filter(c => c.side === 'THT' || (preferBot ? c.side === 'B' : c.side === 'T'));
+  let cand = pool.filter(c => c.pads.some(p => inside(p.b, 0.08)));
+  if (!cand.length) cand = pool.filter(c => c.pads.length && inside(c.bbox, 0.25));
+  if (!cand.length) cand = pool.filter(c => c.label && inside(c.label, 0.08));
+  if (!cand.length) cand = pool.filter(c => !c.pads.length && inside(c.bbox, 0.08));
   cand.sort((a, b) => pref(a) - pref(b) || area(a) - area(b));
   return cand[0] || null;
 }
@@ -564,7 +565,10 @@ function applySideAndMode(targetMirror, mode, refit = false) {
 
 function renderLayout() {
   let h = '';
-  if (opt('optAll')) comps.forEach(c => h += rectEl(expand(c.bbox, 0.1), 'all'));
+  if (opt('optAll')) {
+    const pool = singleMode === 2 ? comps : comps.filter(c => c.side === 'THT' || (mirror ? c.side === 'B' : c.side === 'T'));
+    pool.forEach(c => h += rectEl(expand(c.bbox, 0.1), 'all'));
+  }
   const Sel = sel.map(r => byRef[r]);
   if (Sel.length) {
     if (opt('optDim') && S.dim > 0) {
@@ -726,7 +730,7 @@ if (D.photo) {
     onHover: (px, py, e) => {
       if (calibOn || !photoHInv) return;
       const [bx, by] = applyH(photoHInv, px, py);
-      const c = pickLayout(bx, by, photoSide === 'bottom');
+      const c = pickLayout(bx, by, photoSide === 'bottom', false);
       const hv = c ? c._key : null;
       if (hv !== hover) { hover = hv; renderAll(); }
       showTip(c, e);
@@ -734,7 +738,7 @@ if (D.photo) {
     onClick: (px, py) => {
       if (calibOn || !photoHInv) return;
       const [bx, by] = applyH(photoHInv, px, py);
-      const c = pickLayout(bx, by, photoSide === 'bottom');
+      const c = pickLayout(bx, by, photoSide === 'bottom', false);
       if (c) selectFromPane(c, 'photo');
     }
   });
