@@ -220,24 +220,46 @@ def extract(pdf_path, px_per_mm=28.35, log=print):
         grays.setdefault(kind, gray)
     log(f"[altium] 图层：{', '.join(l['name'] + '→' + l['kind'] for l in layers)}")
 
-    # ---- 顶/底面判断（pt 坐标在 pt 图上采样）
+    # ---- 顶/底面判断（综合全部焊盘阻焊密度 + 钻孔层 + 丝印层，避免重叠焊盘误判为通孔）
     cpt = (clip_pt.x0, clip_pt.y0)
     top_g = grays.get("top_mask") or grays.get("top_paste")
     bot_g = grays.get("bot_mask") or grays.get("bot_paste")
+    dr_g = grays.get("drill")
+    ts_g, bs_g = grays.get("top_silk"), grays.get("bot_silk")
     out = []
     for ref, c in comps.items():
         pads = c["pads"]
         label = c["label"] if _valid(c["label"]) else None
         if pads:
             bbox = box_union([p["b"] for p in pads])
-            ctr = [((p["b"][0] + p["b"][2]) / 2, (p["b"][1] + p["b"][3]) / 2) for p in pads]
-            top = any(ink_at(top_g, cpt, z, x, y) > 0.5 for x, y in ctr) if top_g else True
-            bot = any(ink_at(bot_g, cpt, z, x, y) > 0.5 for x, y in ctr) if bot_g else False
-            side = "THT" if (top and bot) else ("B" if bot else "T")
+            tm = [ink_in_box(top_g, cpt, z, p["b"]) for p in pads] if top_g else [1.0] * len(pads)
+            bm = [ink_in_box(bot_g, cpt, z, p["b"]) for p in pads] if bot_g else [0.0] * len(pads)
+            all_top = all(v > 0.15 for v in tm)
+            all_bot = all(v > 0.15 for v in bm)
+            if all_top and not all_bot:
+                side = "T"
+            elif all_bot and not all_top:
+                side = "B"
+            elif all_top and all_bot:
+                if dr_g is not None:
+                    dr = [ink_in_box(dr_g, cpt, z, p["b"]) for p in pads]
+                    is_tht = all(d > 0.002 for d in dr)
+                else:
+                    is_tht = max(abs(a - b) for a, b in zip(tm, bm)) < 0.05
+                if is_tht:
+                    side = "THT"
+                else:
+                    ts_l = ink_in_box(ts_g, cpt, z, label) if (label and ts_g is not None) else 0.0
+                    bs_l = ink_in_box(bs_g, cpt, z, label) if (label and bs_g is not None) else 0.0
+                    if abs(bs_l - ts_l) > 0.05:
+                        side = "B" if bs_l > ts_l else "T"
+                    else:
+                        side = "B" if sum(bm) > sum(tm) else "T"
+            else:
+                side = "B" if sum(bm) > sum(tm) else "T"
         elif label:
             bbox = list(label)
-            ts, bs = grays.get("top_silk"), grays.get("bot_silk")
-            side = "B" if (bs is not None and ts is not None and ink_in_box(bs, cpt, z, label) > ink_in_box(ts, cpt, z, label)) else "T"
+            side = "B" if (bs_g is not None and ts_g is not None and ink_in_box(bs_g, cpt, z, label) > ink_in_box(ts_g, cpt, z, label)) else "T"
         else:
             continue
         mm = lambda b: [round(v * PT2MM, 3) for v in b]
