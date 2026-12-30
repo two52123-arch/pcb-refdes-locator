@@ -145,6 +145,11 @@ def build_net_maps(board, max_dim=1300, log=print):
         return None
 
     parent = list(range(total_local + 1))
+    is_inner = [L["kind"].startswith("inner") for L, _, _ in layer_labels]
+    root_outer_area = np.zeros(total_local + 1, dtype=np.int64)
+    for idx, (_, _, n) in enumerate(layer_labels):
+        if not is_inner[idx] and n > 0:
+            root_outer_area[offsets[idx] + 1:offsets[idx] + n + 1] = areas_all[idx][1:n + 1]
 
     def find(x):
         while parent[x] != x:
@@ -152,58 +157,115 @@ def build_net_maps(board, max_dim=1300, log=print):
             x = parent[x]
         return x
 
-    def union(a, b):
+    def union(a, b, guard_outer=False):
         ra, rb = find(a), find(b)
-        if ra != rb:
-            if ra < rb:
-                parent[rb] = ra
-            else:
-                parent[ra] = rb
+        if ra == rb:
+            return
+        if guard_outer and root_outer_area[ra] >= 20000 and root_outer_area[rb] >= 20000:
+            return
+        if ra < rb:
+            parent[rb] = ra
+            root_outer_area[ra] += root_outer_area[rb]
+        else:
+            parent[ra] = rb
+            root_outer_area[rb] += root_outer_area[ra]
 
-    # 两阶段过孔桥接：
-    # Pass 1：在钻孔外缘的「焊环 (Annular Ring)」24 像素上采样，合并外层与内层小走线；
-    #         内层大铜皮 (>= 8000 px) 暂存到 pour_touched，避免反焊盘擦边过孔把不同电源网误桥接在一起。
-    is_inner = [L["kind"].startswith("inner") for L, _, _ in layer_labels]
-    is_plane = [is_inner[i] and float((lbl > 0).mean()) > 0.65 for i, (_, lbl, _) in enumerate(layer_labels)]
-    ring = [(dx, dy) for dy in range(-3, 4) for dx in range(-3, 4) if 2.0 <= dx * dx + dy * dy <= 9.0]
+    # 三阶段分策略过孔桥接：
+    # Pass 1a：外层(top/bot)直连；Pass 1b：内层细走线/小焊盘(30..7999px)用 ring5 桥接(带外层大铜皮防误并保护)；
+    # Pass 2：内层大铜皮(>=8000px)按过孔多数投票归属到主网络，防反焊盘擦边误连。
+    ring3 = [(dx, dy) for dy in range(-3, 4) for dx in range(-3, 4) if 2.0 <= dx * dx + dy * dy <= 9.0]
+    ring5 = [(dx, dy) for dy in range(-5, 6) for dx in range(-5, 6) if dx * dx + dy * dy <= 25]
+    ring6 = [(dx, dy) for dy in range(-6, 7) for dx in range(-6, 7) if dx * dx + dy * dy <= 36]
     vias = _extract_drill_centers(board, nw, nh)
     via_touched = []
-    via_hits = []
+    via_inner_small = []
+    via_inner_pour = []
+    via_out_primary = []
     bridged = 0
     for vx, vy in vias:
-        small_touched = []
-        pour_touched = []
+        out_g = []
+        in_small = []
+        in_pour = []
         for idx, (L, lbl, _) in enumerate(layer_labels):
-            vals = []
-            for dx, dy in ring:
+            if not is_inner[idx]:
+                vals = []
+                for dx, dy in ring3:
+                    xx, yy = vx + dx, vy + dy
+                    if 0 <= xx < nw and 0 <= yy < nh:
+                        v = int(lbl[yy, xx])
+                        if v > 0:
+                            vals.append(v)
+                if len(vals) >= 6:
+                    best_l = max(set(vals), key=vals.count)
+                    out_g.append(offsets[idx] + best_l)
+            else:
+                areas = areas_all[idx]
+                p_vals = []
+                for dx, dy in ring3:
+                    xx, yy = vx + dx, vy + dy
+                    if 0 <= xx < nw and 0 <= yy < nh:
+                        v = int(lbl[yy, xx])
+                        if v > 0 and areas[v] >= 8000:
+                            p_vals.append(v)
+                if len(p_vals) >= 19:
+                    best_l = max(set(p_vals), key=p_vals.count)
+                    in_pour.append((offsets[idx] + best_l, len(p_vals)))
+
+                s_vals = []
+                for dx, dy in ring5:
+                    xx, yy = vx + dx, vy + dy
+                    if 0 <= xx < nw and 0 <= yy < nh:
+                        v = int(lbl[yy, xx])
+                        if v > 0 and 30 <= areas[v] < 8000:
+                            s_vals.append(v)
+                if len(s_vals) >= 4:
+                    best_l = max(set(s_vals), key=s_vals.count)
+                    in_small.append(offsets[idx] + best_l)
+
+        if len(out_g) >= 2:
+            bridged += 1
+            for g in out_g[1:]:
+                union(out_g[0], g, guard_outer=False)
+        if out_g and in_small:
+            via_inner_small.append((out_g[0], in_small))
+        elif len(in_small) >= 2:
+            via_inner_small.append((in_small[0], in_small[1:]))
+        if out_g and in_pour:
+            via_inner_pour.append((out_g[0], in_pour))
+        if out_g:
+            via_out_primary.append((vx, vy, out_g[0]))
+            via_touched.append((vx, vy, out_g[0]))
+        elif in_small:
+            via_touched.append((vx, vy, in_small[0]))
+        elif in_pour:
+            via_touched.append((vx, vy, in_pour[0][0]))
+
+    for base, s_list in via_inner_small:
+        bridged += 1
+        for g in s_list:
+            union(base, g, guard_outer=True)
+
+    # Pass 1c：仅对仍未连到任何外层的孤立内层细走线(30..7999px)，用 ring6(min_nz=2) 兜底桥接
+    for vx, vy, og in via_out_primary:
+        for idx, (L, lbl, _) in enumerate(layer_labels):
+            if not is_inner[idx]:
+                continue
+            areas = areas_all[idx]
+            s_vals = []
+            for dx, dy in ring6:
                 xx, yy = vx + dx, vy + dy
                 if 0 <= xx < nw and 0 <= yy < nh:
                     v = int(lbl[yy, xx])
-                    if v > 0:
-                        vals.append(v)
-            min_nz = 19 if is_plane[idx] else (12 if is_inner[idx] else 6)
-            if len(vals) >= min_nz:
-                best_l = max(set(vals), key=vals.count)
-                g = offsets[idx] + best_l
-                if is_inner[idx] and areas_all[idx][best_l] >= 8000:
-                    pour_touched.append((g, len(vals)))
-                else:
-                    small_touched.append(g)
-        if len(small_touched) >= 2:
-            bridged += 1
-            base = small_touched[0]
-            for g in small_touched[1:]:
-                union(base, g)
-        if small_touched and pour_touched:
-            via_hits.append((small_touched[0], pour_touched))
-        if small_touched:
-            via_touched.append((vx, vy, small_touched[0]))
-        elif pour_touched:
-            via_touched.append((vx, vy, pour_touched[0][0]))
+                    if v > 0 and 30 <= areas[v] < 8000:
+                        g = offsets[idx] + v
+                        if root_outer_area[find(g)] == 0:
+                            s_vals.append(g)
+            if len(s_vals) >= 2:
+                best_g = max(set(s_vals), key=s_vals.count)
+                union(og, best_g, guard_outer=True)
 
-    # Pass 2：内层大铜皮按过孔多数投票归属到主网络（次高票需 >= 10% 且 >= 5 过孔、平均 >= 20/24 像素才合并）
     pour_votes = {}
-    for sg, pt_list in via_hits:
+    for sg, pt_list in via_inner_pour:
         r = find(sg)
         for pg, rcnt in pt_list:
             pour_votes.setdefault(pg, {}).setdefault(r, []).append(rcnt)
@@ -211,12 +273,12 @@ def build_net_maps(board, max_dim=1300, log=print):
     for pg, rmap in pour_votes.items():
         ranked = sorted(rmap.items(), key=lambda kv: (len(kv[1]), sum(kv[1])), reverse=True)
         best_r, best_cnts = ranked[0]
-        union(pg, best_r)
+        union(pg, best_r, guard_outer=False)
         bridged += 1
         max_v = len(best_cnts)
         for r, cnts in ranked[1:]:
             if len(cnts) >= max(5, int(0.10 * max_v)) and (sum(cnts) / len(cnts)) >= 20.0:
-                union(pg, r)
+                union(pg, r, guard_outer=False)
 
     # 映射每个器件焊盘到全局 root
     sx, sy = nw / cw, nh / ch

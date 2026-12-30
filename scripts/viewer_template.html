@@ -788,6 +788,11 @@ function findNetsByQuery(q) {
 async function selectNet(nid, layerFilter = null) {
   if (!D.nets || !D.nets.nets[nid]) return;
   await ensureNetDecoded();
+  if (soloLayerId && !layerFilter) {
+    exitSoloLayer(true);
+    buildLayerPanel();
+    applyAppearance();
+  }
   sel = []; renderCards();
   activeNet = String(nid); netLayerFilter = layerFilter;
   const info = D.nets.nets[activeNet];
@@ -833,8 +838,8 @@ function renderNetCanvas() {
     const [r, g, b] = hex2rgb(L ? colorOf(L) : '#00e0ff');
     for (let i = 0, j = 0; i < arr.length; i++, j += 4) {
       if (arr[i] === target) {
-        if (!drawn[i]) { data[j] = r; data[j + 1] = g; data[j + 2] = b; data[j + 3] = 240; drawn[i] = 1; }
-        else { data[j] = Math.round(data[j] * 0.45 + r * 0.55); data[j + 1] = Math.round(data[j + 1] * 0.45 + g * 0.55); data[j + 2] = Math.round(data[j + 2] * 0.45 + b * 0.55); }
+        if (!drawn[i]) { data[j] = r; data[j + 1] = g; data[j + 2] = b; data[j + 3] = 248; drawn[i] = 1; }
+        else { data[j] = Math.round(data[j] * 0.45 + r * 0.55); data[j + 1] = Math.round(data[j + 1] * 0.45 + g * 0.55); data[j + 2] = Math.round(data[j + 2] * 0.45 + b * 0.55); data[j + 3] = 248; }
       }
     }
   }
