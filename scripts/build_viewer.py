@@ -68,9 +68,17 @@ def build(args, log=print):
             sources.append(Path(args.extra_layers_pdf).name)
 
     nets = None
+    named_nets = 0
+    power_nets = 0
     if not getattr(args, "no_nets", False):
         import net_trace
         nets = net_trace.build_net_maps(board, log=log)
+        if nets:
+            import net_names
+            named_nets, power_nets = net_names.assign_net_names(
+                board, nets, sch_pdf=getattr(args, "sch_pdf", None),
+                netlist_path=getattr(args, "netlist", None), log=log
+            )
 
     layers = []
     total = 0
@@ -147,6 +155,8 @@ def build(args, log=print):
         "schItems": len(schematic["items"]) if schematic else 0,
         "photoSides": list(photo.keys()) if photo else [],
         "nets": len(nets["nets"]) if nets else 0,
+        "namedNets": named_nets,
+        "powerNets": power_nets,
     }
     log("[done] " + json.dumps(summary, ensure_ascii=False))
     if board.get("_tmp"):
@@ -166,6 +176,7 @@ def main(argv=None):
     ap.add_argument("--photo-top", help="实物电路板正面照片（PNG/JPG/WEBP）")
     ap.add_argument("--photo-bottom", help="实物电路板背面照片（PNG/JPG/WEBP）")
     ap.add_argument("--extra-layers-pdf", help="补充内层矢量 PDF（如用户手册中的内层走线/地层图）")
+    ap.add_argument("--netlist", help="可选网表文件（IPC-D-356 / CSV / TXT），用于为铜皮网络命名")
     ap.add_argument("--no-nets", action="store_true", help="跳过自动物理铜皮网络追踪")
     ap.add_argument("-o", "--output", required=True, help="输出 HTML 路径")
     ap.add_argument("--title", help="页面标题")

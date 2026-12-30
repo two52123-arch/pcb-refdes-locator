@@ -292,6 +292,18 @@ def make_sample(out_dir):
     _make_sample_schematic(sch_path)
     photo_path = out / "sample_photo.pdf"
     _make_sample_photo(photo_path)
+
+    net_rows = [
+        ["Designator", "Pin", "Net"],
+        ["J1", "1", "GND"],
+        ["J1", "4", "VCC_3V3"],
+        ["U1", "1", "VCC_3V3"],
+        ["U1", "4", "SIG_CLK"],
+        ["U2", "1", "SIG_CLK"],
+    ]
+    net_buf = io.StringIO()
+    csv.writer(net_buf).writerows(net_rows)
+    (out / "sample_netlist.csv").write_bytes(b"\xef\xbb\xbf" + net_buf.getvalue().encode("utf-8"))
     return zip_path, pnp_path, bom_path, sch_path, photo_path
 
 

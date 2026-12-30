@@ -130,12 +130,14 @@ def build_net_maps(board, max_dim=1300, log=print):
     nh = max(1, int(round(ref_im.height * s_px)))
 
     layer_labels = []
+    areas_all = []
     offsets = [0]
     for L in cu_layers:
         im = L["image"].resize((nw, nh), Image.NEAREST)
         arr = np.asarray(im, dtype=np.uint8)
         lbl, n = _ccl_4conn(arr < 128)
         layer_labels.append((L, lbl, n))
+        areas_all.append(np.bincount(lbl.ravel()) if n > 0 else np.zeros(1, dtype=np.int64))
         offsets.append(offsets[-1] + n)
 
     total_local = offsets[-1]
@@ -158,14 +160,19 @@ def build_net_maps(board, max_dim=1300, log=print):
             else:
                 parent[ra] = rb
 
-    # 钻孔/过孔跨层桥接：在钻孔外缘的「焊环 (Annular Ring)」24 像素上采样，避开钻孔中心白洞与反焊盘
-    is_plane = [L["kind"].startswith("inner") and float((lbl > 0).mean()) > 0.65 for L, lbl, _ in layer_labels]
+    # 两阶段过孔桥接：
+    # Pass 1：在钻孔外缘的「焊环 (Annular Ring)」24 像素上采样，合并外层与内层小走线；
+    #         内层大铜皮 (>= 8000 px) 暂存到 pour_touched，避免反焊盘擦边过孔把不同电源网误桥接在一起。
+    is_inner = [L["kind"].startswith("inner") for L, _, _ in layer_labels]
+    is_plane = [is_inner[i] and float((lbl > 0).mean()) > 0.65 for i, (_, lbl, _) in enumerate(layer_labels)]
     ring = [(dx, dy) for dy in range(-3, 4) for dx in range(-3, 4) if 2.0 <= dx * dx + dy * dy <= 9.0]
     vias = _extract_drill_centers(board, nw, nh)
     via_touched = []
+    via_hits = []
     bridged = 0
     for vx, vy in vias:
-        touched = []
+        small_touched = []
+        pour_touched = []
         for idx, (L, lbl, _) in enumerate(layer_labels):
             vals = []
             for dx, dy in ring:
@@ -174,17 +181,42 @@ def build_net_maps(board, max_dim=1300, log=print):
                     v = int(lbl[yy, xx])
                     if v > 0:
                         vals.append(v)
-            min_nz = 14 if is_plane[idx] else 6
+            min_nz = 19 if is_plane[idx] else (12 if is_inner[idx] else 6)
             if len(vals) >= min_nz:
                 best_l = max(set(vals), key=vals.count)
-                touched.append(offsets[idx] + best_l)
-        if len(touched) >= 2:
+                g = offsets[idx] + best_l
+                if is_inner[idx] and areas_all[idx][best_l] >= 8000:
+                    pour_touched.append((g, len(vals)))
+                else:
+                    small_touched.append(g)
+        if len(small_touched) >= 2:
             bridged += 1
-            base = touched[0]
-            for g in touched[1:]:
+            base = small_touched[0]
+            for g in small_touched[1:]:
                 union(base, g)
-        if touched:
-            via_touched.append((vx, vy, touched[0]))
+        if small_touched and pour_touched:
+            via_hits.append((small_touched[0], pour_touched))
+        if small_touched:
+            via_touched.append((vx, vy, small_touched[0]))
+        elif pour_touched:
+            via_touched.append((vx, vy, pour_touched[0][0]))
+
+    # Pass 2：内层大铜皮按过孔多数投票归属到主网络（次高票需 >= 10% 且 >= 5 过孔、平均 >= 20/24 像素才合并）
+    pour_votes = {}
+    for sg, pt_list in via_hits:
+        r = find(sg)
+        for pg, rcnt in pt_list:
+            pour_votes.setdefault(pg, {}).setdefault(r, []).append(rcnt)
+
+    for pg, rmap in pour_votes.items():
+        ranked = sorted(rmap.items(), key=lambda kv: (len(kv[1]), sum(kv[1])), reverse=True)
+        best_r, best_cnts = ranked[0]
+        union(pg, best_r)
+        bridged += 1
+        max_v = len(best_cnts)
+        for r, cnts in ranked[1:]:
+            if len(cnts) >= max(5, int(0.10 * max_v)) and (sum(cnts) / len(cnts)) >= 20.0:
+                union(pg, r)
 
     # 映射每个器件焊盘到全局 root
     sx, sy = nw / cw, nh / ch
@@ -265,6 +297,11 @@ def build_net_maps(board, max_dim=1300, log=print):
                 rec["layers"].append(L["id"])
 
         g_lbl = lut[lbl]
+        vals, cnts = np.unique(g_lbl, return_counts=True)
+        for v, cnt in zip(vals, cnts):
+            if v > 0:
+                rec = nets[str(int(v))]
+                rec["area"] = rec.get("area", 0) + int(cnt)
         rgba = np.zeros((nh, nw, 4), dtype=np.uint8)
         rgba[:, :, 0] = (g_lbl & 0xFF).astype(np.uint8)
         rgba[:, :, 1] = ((g_lbl >> 8) & 0xFF).astype(np.uint8)

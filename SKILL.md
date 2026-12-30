@@ -66,6 +66,7 @@ Options:
 - `--sch-pdf`: Schematic PDF (Altium Smart PDF or JLCEDA vector PDF) for 2-way schematic sync
 - `--photo-pdf` / `--photo-top` / `--photo-bottom`: Real PCB board photos (auto-cropped & 4-corner calibratable)
 - `--extra-layers-pdf`: Supplemental vector PDF containing inner copper layers (e.g., Layer 2 - GND, Signal Layer 1/2)
+- `--netlist`: Optional netlist file (IPC-D-356 / CSV / TXT) to assign human-readable net names (also auto-extracted from `--sch-pdf` when provided)
 - `--no-nets`: Skip automatic cross-layer copper net tracing
 - `--theme`: `eda` (default) | `green` | `black` | `blue` | `red` | `white` | `purple` | `paper`
 - `--lang`: `zh` (default) | `en`
@@ -77,6 +78,7 @@ Options:
 3. Tell the user the output HTML path and summarize key features:
    - Search by designator (`U1`), list (`U1 Q1 L1`), range (`R20-R30`), class (`TP`), or value/MPN (`0.1uF`)
    - Auto-switch side & isolate layers on selection, `Shift+S` layer isolation cycle, `B` flip side, `Z` Auto-Zoom toggle (off by default for fixed-scale highlighting)
-   - Cross-layer X-Ray net highlighting (`N` mode toggle or `Ctrl+Click` any pad/trace) across top, inner, and bottom copper layers
+   - Click any layer name in the Layers panel (or press `1`–`9`) to solo-highlight that layer cleanly with faint silkscreen reference; click again or press `Esc` to restore
+   - Cross-layer X-Ray net highlighting (`N` mode toggle, `Ctrl+Click` any pad/via/trace, click a Power/Key Net chip, or search power/net names like `VIN`/`PGND`/`SW1` directly) across top, inner, and bottom copper layers
    - Click any component on the board, schematic, or real photo for 3-way synchronized lookup
    - Switch PCB color themes (绿油/黑油/蓝油/红油/白油/紫油/纸面), customize per-layer/board/highlight colors (auto-saved in browser + JSON export/import), and toggle top/bottom mirrored view.

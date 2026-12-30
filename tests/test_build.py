@@ -30,6 +30,7 @@ class TestSampleBoardBuild(unittest.TestCase):
                 photo_pdf = str(photo_path)
                 photo_top = None
                 photo_bottom = None
+                netlist = str(tdir / "board" / "sample_netlist.csv")
                 output = str(out_html)
                 title = "Sample 60x40 Board"
                 theme = "green"
@@ -45,10 +46,16 @@ class TestSampleBoardBuild(unittest.TestCase):
             self.assertIn("inner1", summary["layers"])
             self.assertIn("inner2", summary["layers"])
             self.assertGreater(summary["nets"], 0)
+            self.assertGreaterEqual(summary["namedNets"], 2)
+            self.assertGreaterEqual(summary["powerNets"], 2)
 
             html = out_html.read_text(encoding="utf-8")
             self.assertNotIn("/*__DATA__*/null", html)
             self.assertNotIn("__TITLE__", html)
+            self.assertIn("toggleSoloLayer", html)
+            self.assertIn("pwrChips", html)
+            self.assertIn("VCC_3V3", html)
+            self.assertIn("GND", html)
 
             m = re.search(r"const D = (\{.*?\});", html)
             self.assertIsNotNone(m)

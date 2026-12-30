@@ -54,8 +54,15 @@ html,body{margin:0;height:100%;background:var(--panel);color:var(--text);font:13
 .list div:hover{border-color:var(--accent)}
 .list div.sel{background:#0b4157;border-color:var(--accent);color:#fff}
 .list div.nobom{color:#6d8296}
-.row{display:grid;grid-template-columns:18px 1fr 30px 74px;gap:6px;align-items:center;padding:3px 0;font-size:12px}
+.row{display:grid;grid-template-columns:18px 1fr 30px 74px;gap:6px;align-items:center;padding:3px 2px;font-size:12px;border-radius:6px}
 .row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .lname{cursor:pointer;padding:2px 5px;border-radius:5px;transition:background .12s,color .12s}
+.row .lname:hover{background:#12384b;color:var(--accent)}
+.row.solo{background:rgba(0,224,255,.10);box-shadow:inset 0 0 0 1px rgba(0,224,255,.45)}
+.row.solo .lname{color:var(--accent);font-weight:600}
+.chip.pwr{border-color:#2c4d63;background:#0d1a26}
+.chip.pwr.on{border-color:var(--accent);background:#12384b;color:#fff;box-shadow:0 0 0 1px rgba(0,224,255,.35)}
+.sugg-net{font-size:10.5px;padding:0 5px;border-radius:4px;border:1px solid var(--accent);color:var(--accent);margin-left:auto;flex-shrink:0}
 .row.app{grid-template-columns:1fr 30px 74px}
 input[type=color]{width:30px;height:22px;border:1px solid var(--line);border-radius:4px;padding:0;background:none;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:2px}input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
@@ -165,6 +172,7 @@ button.b:hover{border-color:var(--accent)}
     <div class="scroll">
       <div class="sec" id="netsec" style="display:none"><h2><span data-i18n="netTitle"></span><span id="netCnt"></span></h2><div id="netCard"></div></div>
       <div class="sec" id="cardsec" style="display:none"><h2><span data-i18n="results"></span><span id="cnt"></span></h2><div id="cards"></div></div>
+      <div class="sec" id="pwrsec" style="display:none"><h2><span data-i18n="pwrTitle"></span><span id="pwrCnt"></span></h2><div class="chips" id="pwrChips"></div></div>
       <div class="sec"><h2 data-i18n="byType"></h2><div class="chips" id="chips"></div></div>
       <div class="sec"><h2><span data-i18n="allRefs"></span><span id="total"></span></h2><div class="list" id="list"></div></div>
 
@@ -256,9 +264,9 @@ const D = /*__DATA__*/null;
 /* ================= 文案 ================= */
 const STR = {
   zh: {
-    ph: '输入位号，例如 U1、Q3、C5 …', clearTip: '清除 (Esc)',
-    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 整类 <code>TP</code> · <code>Shift+S</code> 单层 · <code>B</code> 翻面 · <code>Z</code> 自动放大 · <code>N</code> / <code>Ctrl+点击</code> 查网络',
-    results: '搜索结果', byType: '按类别', allRefs: '全部位号', appearance: '外观配色', layers: '图层', options: '选项',
+    ph: '输入位号或电源/网络名，例如 U1、VIN、PGND …', clearTip: '清除 (Esc)',
+    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 搜电源 <code>VIN</code>/<code>PGND</code> · <code>1~6</code> 切铜层 · <code>Shift+S</code> 单层 · <code>B</code> 翻面 · <code>Z</code> 放大 · <code>N</code> 查网络',
+    results: '搜索结果', pwrTitle: '电源 / 常用网络', byType: '按类别', allRefs: '全部位号', appearance: '外观配色', layers: '图层（点击层名独占高亮）', options: '选项',
     boardColor: '板底颜色', bgColor: '背景颜色', hlColor: '高亮颜色', dimLevel: '压暗程度', modified: '（已修改，自动保存）',
     pTop: '顶面视图', pBot: '底面视图', pSilk: '仅丝印', pAll: '全部图层',
     exportCfg: '导出配色', importCfg: '导入配色', resetCfg: '恢复默认',
@@ -270,7 +278,9 @@ const STR = {
     bNetTip: '点击或按 N 键开关「查网络模式」（或任意模式下按住 Ctrl 点击焊盘/走线）',
     netOn: '查网络: 开 · N', netOff: '查网络: 关 · N',
     netTitle: '跨层网络 (X-Ray)', netLayers: '经过铜层', netAllLayers: '全部铜层', netPins: '相连引脚',
-    netStatus: (id, n, l) => `网络 #${id} · ${n} 个引脚 · 经过 ${l} 层`, netEmpty: '此处未检测到铜皮网络',
+    netBadgePwr: '电源', netBadgeNet: '网络',
+    soloTip: '点击层名独占高亮该层（再点一次恢复）', soloStatus: (name) => `独占高亮图层：${name}（再点层名或按 Esc 恢复）`,
+    netStatus: (label, n, l) => `网络 ${label} · ${n} 个引脚 · 经过 ${l} 层`, netEmpty: '此处未检测到铜皮网络',
     modes: ['当前面完整', '单层隔离', '双面全显'],
     phFlip: '正/反面', phCalib: '校准板角', phReset: '重置角点',
     photoTop: '实物板 · 正面', photoBot: '实物板 · 背面',
@@ -289,9 +299,9 @@ const STR = {
     calibHint: '拖动 4 个黄色角点对齐 PCB 板边，再次点击「校准板角」结束',
   },
   en: {
-    ph: 'Designator, e.g. U1, Q3, C5 …', clearTip: 'Clear (Esc)',
-    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · class <code>TP</code> · <code>Shift+S</code> single-layer · <code>B</code> flip · <code>Z</code> auto-zoom · <code>N</code> / <code>Ctrl+Click</code> net',
-    results: 'Results', byType: 'By type', allRefs: 'All designators', appearance: 'Appearance', layers: 'Layers', options: 'Options',
+    ph: 'Designator or power net, e.g. U1, VIN, PGND …', clearTip: 'Clear (Esc)',
+    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · power <code>VIN</code>/<code>PGND</code> · <code>1~6</code> solo layer · <code>Shift+S</code> isolate · <code>B</code> flip · <code>Z</code> zoom · <code>N</code> net',
+    results: 'Results', pwrTitle: 'Power / Key Nets', byType: 'By type', allRefs: 'All designators', appearance: 'Appearance', layers: 'Layers (click name to solo)', options: 'Options',
     boardColor: 'Board color', bgColor: 'Background', hlColor: 'Highlight', dimLevel: 'Dimming', modified: '(modified, auto-saved)',
     pTop: 'Top view', pBot: 'Bottom view', pSilk: 'Silk only', pAll: 'All layers',
     exportCfg: 'Export colors', importCfg: 'Import colors', resetCfg: 'Reset',
@@ -303,7 +313,9 @@ const STR = {
     bNetTip: 'Click or press N to toggle Net Probe mode (or Ctrl+Click any pad/trace)',
     netOn: 'Net Probe: On · N', netOff: 'Net Probe: Off · N',
     netTitle: 'Cross-Layer Net (X-Ray)', netLayers: 'Copper layers', netAllLayers: 'All layers', netPins: 'Connected pins',
-    netStatus: (id, n, l) => `Net #${id} · ${n} pins · ${l} layers`, netEmpty: 'No copper net at cursor',
+    netBadgePwr: 'PWR', netBadgeNet: 'NET',
+    soloTip: 'Click layer name to solo highlight (click again to restore)', soloStatus: (name) => `Solo layer: ${name} (click again or press Esc to restore)`,
+    netStatus: (label, n, l) => `Net ${label} · ${n} pins · ${l} layers`, netEmpty: 'No copper net at cursor',
     modes: ['Active Side', 'Single Layer', 'Both Sides'],
     phFlip: 'Top/Bot', phCalib: 'Calibrate', phReset: 'Reset',
     photoTop: 'Photo · Top', photoBot: 'Photo · Bottom',
@@ -537,7 +549,30 @@ const layoutPane = makePane($('#pLayout'), $('#stage'), {
 
 const Z_TOP = ['bot_silk', 'bot_paste', 'bot_mask', 'bot_cu', 'inner', 'top_cu', 'top_mask', 'top_paste', 'drill', 'other', 'top_silk', 'outline'];
 const Z_BOT = ['top_silk', 'top_paste', 'top_mask', 'top_cu', 'inner', 'bot_cu', 'bot_mask', 'bot_paste', 'drill', 'other', 'bot_silk', 'outline'];
-let dimOtherSide = false;
+let dimOtherSide = false, soloLayerId = null, preSoloVis = null;
+
+function exitSoloLayer(restore = false) {
+  if (!soloLayerId) return;
+  if (restore && preSoloVis) V.vis = {...preSoloVis};
+  soloLayerId = null; preSoloVis = null;
+}
+function toggleSoloLayer(id) {
+  if (soloLayerId === id) {
+    exitSoloLayer(true);
+    buildLayerPanel(); applyAppearance(); renderAll();
+    $('#status').textContent = '';
+    return;
+  }
+  if (!soloLayerId) preSoloVis = {...V.vis};
+  soloLayerId = id;
+  const silkKeep = mirror ? 'bot_silk' : 'top_silk';
+  D.layers.forEach(L => {
+    V.vis[L.id] = (L.id === id || L.base === silkKeep || L.base === 'outline');
+  });
+  buildLayerPanel(); applyAppearance(); renderAll();
+  const L = D.layers.find(x => x.id === id);
+  $('#status').textContent = t('soloStatus', L ? (L[S.lang] || L.zh) : id);
+}
 
 function applyAppearance() {
   const r = document.documentElement.style;
@@ -551,11 +586,16 @@ function applyAppearance() {
     el.style.display = V.vis[L.id] ? '' : 'none';
     el.style.background = colorOf(L);
     let op = opOf(L);
-    if (dimOtherSide && (L.base.startsWith('top_') || L.base.startsWith('bot_')) && !L.base.startsWith(activeSidePrefix)) {
+    let z = 1 + order.indexOf(L.base);
+    if (soloLayerId) {
+      if (L.id === soloLayerId) { op = 1; z = 45; }
+      else if (L.base === 'top_silk' || L.base === 'bot_silk') op = 0.26;
+      else if (L.base === 'outline') op = 0.55;
+    } else if (dimOtherSide && (L.base.startsWith('top_') || L.base.startsWith('bot_')) && !L.base.startsWith(activeSidePrefix)) {
       op *= 0.28;
     }
     el.style.opacity = op;
-    el.style.zIndex = 1 + order.indexOf(L.base);
+    el.style.zIndex = z;
   });
   ov.style.zIndex = 50;
   if (activeNet) renderNetCanvas();
@@ -571,6 +611,7 @@ function applyAppearance() {
 }
 
 function applySideAndMode(targetMirror, mode, refit = false) {
+  exitSoloLayer(false);
   mirror = targetMirror; V.mirror = mirror;
   singleMode = mode; V.singleMode = mode;
   $('#optMirror').checked = mirror;
@@ -713,21 +754,60 @@ async function probeNetAt(x, y) {
   }
   $('#status').textContent = t('netEmpty');
 }
+const netLabel = nid => {
+  const info = D.nets?.nets?.[nid];
+  return info?.name ? `${info.name} (#${nid})` : `#${nid}`;
+};
+const netList = Object.entries(D.nets?.nets || {}).map(([nid, info]) => {
+  const names = [info.name, ...(info.aliases || [])].filter(Boolean);
+  return {
+    nid, name: info.name || '', aliases: info.aliases || [], isPower: !!info.isPower,
+    pins: info.pins?.length || 0, layers: info.layers?.length || 0, area: info.area || 0,
+    _keys: names.map(n => n.toUpperCase()),
+  };
+});
+function findNetsByQuery(q) {
+  const raw = (q || '').trim().toUpperCase();
+  if (!raw) return [];
+  const clean = raw.replace(/^(NET:|#)/, '');
+  if (!clean) return [];
+  if (/^\d+$/.test(clean) && D.nets?.nets[clean]) {
+    const hit = netList.find(n => n.nid === clean);
+    return hit ? [hit] : [];
+  }
+  const exact = netList.filter(n => n._keys.some(k => k === clean));
+  const pfx = netList.filter(n => !exact.includes(n) && n._keys.some(k => k.startsWith(clean)));
+  const sub = clean.length >= 2 ? netList.filter(n => !exact.includes(n) && !pfx.includes(n) && n._keys.some(k => k.includes(clean))) : [];
+  return [...exact, ...pfx, ...sub].sort((a, b) => {
+    const ae = a._keys.some(k => k === clean) ? 1 : 0, be = b._keys.some(k => k === clean) ? 1 : 0;
+    if (ae !== be) return be - ae;
+    if (a.isPower !== b.isPower) return (b.isPower ? 1 : 0) - (a.isPower ? 1 : 0);
+    return b.area - a.area || b.pins - a.pins;
+  });
+}
 async function selectNet(nid, layerFilter = null) {
   if (!D.nets || !D.nets.nets[nid]) return;
   await ensureNetDecoded();
   sel = []; renderCards();
   activeNet = String(nid); netLayerFilter = layerFilter;
   const info = D.nets.nets[activeNet];
-  $('#status').textContent = t('netStatus', activeNet, info.pins.length, info.layers.length);
+  $('#status').textContent = t('netStatus', netLabel(activeNet), info.pins.length, info.layers.length);
+  if (activeViews.has('sch') && schPane && D.schematic && info.schSpots?.length) {
+    const counts = {};
+    info.schSpots.forEach(sp => counts[sp.p] = (counts[sp.p] || 0) + 1);
+    const bestP = +Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+    if (bestP !== schPage) setSchPage(bestP, true);
+  }
   renderNetCanvas();
   renderNetCard();
-  renderLayout();
+  renderAll();
+  document.querySelectorAll('.chip.pwr').forEach(ch => ch.classList.toggle('on', ch.dataset.nid === activeNet));
 }
 function clearNet() {
   if (!activeNet) return;
   activeNet = null; netLayerFilter = null;
-  renderNetCanvas(); renderNetCard(); renderLayout();
+  document.querySelectorAll('.chip.pwr.on').forEach(ch => ch.classList.remove('on'));
+  renderNetCanvas(); renderNetCard(); renderAll();
 }
 function renderNetCanvas() {
   const cv = $('#netCanvas');
@@ -765,7 +845,7 @@ function renderNetCard() {
   if (!activeNet || !D.nets?.nets[activeNet]) { sec.style.display = 'none'; return; }
   const info = D.nets.nets[activeNet];
   sec.style.display = '';
-  $('#netCnt').textContent = `#${activeNet}`;
+  $('#netCnt').textContent = netLabel(activeNet);
   const layerChips = [`<span class="net-chip ${!netLayerFilter ? 'on' : ''}" data-lid="">${t('netAllLayers')}</span>`]
     .concat(info.layers.map(lid => {
       const L = D.layers.find(x => x.id === lid);
@@ -774,7 +854,8 @@ function renderNetCard() {
       return `<span class="net-chip ${netLayerFilter === lid ? 'on' : ''}" data-lid="${esc(lid)}"><i class="net-dot" style="background:${col}"></i>${esc(name)}</span>`;
     })).join('');
   const pinChips = info.pins.map(p => `<span class="net-pin" data-ref="${esc(p.split('-')[0])}">${esc(p)}</span>`).join('');
-  box.innerHTML = `<div class="card single"><div class="top"><span class="ref">#${activeNet}</span><span class="badge">${info.pins.length} pins</span><span class="badge">${info.layers.length} layers</span></div>` +
+  const aliasHtml = info.aliases?.length ? `<span class="badge">${esc(info.aliases.join(' / '))}</span>` : '';
+  box.innerHTML = `<div class="card single"><div class="top"><span class="ref">${esc(info.name || '#' + activeNet)}</span>${aliasHtml}<span class="badge">${info.pins.length} pins</span><span class="badge">${info.layers.length} layers</span></div>` +
     `<div style="margin-top:6px;font-size:11.5px;color:var(--muted)">${t('netLayers')}</div><div class="net-layers">${layerChips}</div>` +
     `<div style="margin-top:4px;font-size:11.5px;color:var(--muted)">${t('netPins')}</div><div class="net-pins">${pinChips}</div></div>`;
   box.querySelectorAll('.net-chip').forEach(el => el.onclick = () => selectNet(activeNet, el.dataset.lid || null));
@@ -995,6 +1076,9 @@ function renderSch() {
   let h = '';
   const hits = [];
   sel.forEach(r => { (D.schematic.items[r] || []).forEach(it => { if (it.p === schPage) hits.push(it.b); }); });
+  if (activeNet && D.nets?.nets[activeNet]?.schSpots) {
+    D.nets.nets[activeNet].schSpots.forEach(sp => { if (sp.p === schPage) hits.push(sp.b); });
+  }
   if (hits.length) {
     if (opt('optDim') && S.dim > 0) {
       let d = `M-50 -50h${pg.w + 100}v${pg.h + 100}h${-pg.w - 100}Z`;
@@ -1194,9 +1278,20 @@ function resolve(q) {
   return comps.filter(c => out.has(c._key)).map(c => c._key);
 }
 function runSearch() {
-  const q = $('#q').value;
-  if (!q.trim()) { setSel([], {fit: false}); return; }
-  setSel(resolve(q), {fit: opt('optAuto')});
+  const q = $('#q').value.trim();
+  if (!q) { setSel([], {fit: false}); return; }
+  if (/^(net:|#)/i.test(q)) {
+    const nh = findNetsByQuery(q);
+    if (nh.length) { selectNet(nh[0].nid); return; }
+  }
+  const refs = resolve(q);
+  const qUp = q.toUpperCase();
+  const netExact = findNetsByQuery(q).find(n => n._keys.includes(qUp));
+  if (netExact && (!refs.length || !byRef[qUp])) {
+    selectNet(netExact.nid);
+    return;
+  }
+  setSel(refs, {fit: opt('optAuto')});
 }
 
 /* ================= 左侧卡片 / 联想 / 列表 / 外观 ================= */
@@ -1247,17 +1342,32 @@ function renderCards() {
 let sIdx = -1;
 function suggest() {
   const q = $('#q').value, box = $('#sugg');
-  const last = norm(q.split(/[\s,，;；、]+/).pop() || '');
+  const rawLast = (q.split(/[\s,，;；、]+/).pop() || '').trim();
+  const last = norm(rawLast);
   if (!last) { box.style.display = 'none'; return; }
   const a = comps.filter(c => c._key.startsWith(last));
   const aset = new Set(a.map(c => c._key));
   const b2 = last.length >= 2 ? comps.filter(c => !aset.has(c._key) && c._hay.includes(last)) : [];
-  const list = a.concat(b2).slice(0, 14);
-  if (!list.length || (list.length === 1 && list[0]._key === last)) { box.style.display = 'none'; return; }
+  const compList = a.concat(b2).slice(0, 10);
+  const netMatches = findNetsByQuery(rawLast).slice(0, 6);
+  const rows = [];
+  netMatches.forEach(n => {
+    const badge = n.isPower ? t('netBadgePwr') : t('netBadgeNet');
+    const lbl = n.name || `#${n.nid}`;
+    rows.push(`<div data-nid="${esc(n.nid)}"><b>${esc(lbl)}</b><span>${n.pins} pins · ${n.layers}L${n.aliases.length ? ' · ' + esc(n.aliases.join('/')) : ''}</span><i class="sugg-net">${badge}</i></div>`);
+  });
+  compList.forEach(c => {
+    rows.push(`<div data-ref="${esc(c.ref)}"><b>${esc(c.ref)}</b><span>${esc([c.bom?.value, c.bom?.pn || typeName(c.type)].filter(Boolean).join(' · '))}</span></div>`);
+  });
+  if (!rows.length || (compList.length === 1 && !netMatches.length && compList[0]._key === last)) { box.style.display = 'none'; return; }
   sIdx = -1;
-  box.innerHTML = list.map(c => `<div data-ref="${esc(c.ref)}"><b>${esc(c.ref)}</b><span>${esc([c.bom?.value, c.bom?.pn || typeName(c.type)].filter(Boolean).join(' · '))}</span></div>`).join('');
+  box.innerHTML = rows.join('');
   box.style.display = 'block';
-  box.querySelectorAll('div').forEach(d => d.onmousedown = e => { e.preventDefault(); pickSugg(d.dataset.ref); });
+  box.querySelectorAll('div').forEach(d => d.onmousedown = e => {
+    e.preventDefault();
+    if (d.dataset.nid) { $('#q').value = d.querySelector('b').textContent; $('#sugg').style.display = 'none'; selectNet(d.dataset.nid); }
+    else pickSugg(d.dataset.ref);
+  });
 }
 function pickSugg(ref) {
   const parts = $('#q').value.split(/([\s,，;；、]+)/);
@@ -1270,16 +1380,54 @@ $('#q').addEventListener('keydown', e => {
   const box = $('#sugg'), items = [...box.querySelectorAll('div')], open = box.style.display === 'block';
   if (e.key === 'ArrowDown' && open) { e.preventDefault(); sIdx = (sIdx + 1) % items.length; }
   else if (e.key === 'ArrowUp' && open) { e.preventDefault(); sIdx = (sIdx - 1 + items.length) % items.length; }
-  else if (e.key === 'Enter') { e.preventDefault(); if (open && sIdx >= 0) pickSugg(items[sIdx].dataset.ref); else { box.style.display = 'none'; clearTimeout(deb); runSearch(true); } return; }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (open && sIdx >= 0) {
+      const it = items[sIdx];
+      if (it.dataset.nid) { $('#q').value = it.querySelector('b').textContent; box.style.display = 'none'; selectNet(it.dataset.nid); }
+      else pickSugg(it.dataset.ref);
+    } else { box.style.display = 'none'; clearTimeout(deb); runSearch(true); }
+    return;
+  }
   else if (e.key === 'Escape') { if (open) box.style.display = 'none'; else clearAll(); return; }
   else return;
   items.forEach((d, i) => d.classList.toggle('on', i === sIdx));
   items[sIdx]?.scrollIntoView({block: 'nearest'});
 });
 $('#q').addEventListener('blur', () => setTimeout(() => $('#sugg').style.display = 'none', 120));
-function clearAll() { clearNet(); $('#q').value = ''; $('#sugg').style.display = 'none'; setSel([], {fit: false}); }
+function clearAll() {
+  clearNet();
+  if (soloLayerId) { exitSoloLayer(true); buildLayerPanel(); applyAppearance(); }
+  $('#q').value = ''; $('#sugg').style.display = 'none'; setSel([], {fit: false});
+}
 $('#clear').onclick = () => { clearAll(); $('#q').focus(); };
 function searchFor(q) { $('#q').value = q; $('#sugg').style.display = 'none'; runSearch(true); }
+
+function buildPowerChips() {
+  const sec = $('#pwrsec'), box = $('#pwrChips');
+  if (!D.nets || !netList.length) { sec.style.display = 'none'; return; }
+  const pwrPri = ['PGND', 'GND', 'VIN', 'VAC', 'VOUT', 'BAT', 'VBAT', 'VSYS', 'SYS', 'SW1', 'SW2', '3V3', '3V3_PULLUP', '5V', 'PP5V', 'REGN'];
+  const pRank = n => { const i = pwrPri.indexOf((n.name || '').toUpperCase()); return i < 0 ? 99 : i; };
+  const cands = netList.filter(n => n.name && (n.isPower || n.area >= 4000))
+    .sort((a, b) => (b.isPower ? 1 : 0) - (a.isPower ? 1 : 0) || pRank(a) - pRank(b) || b.area - a.area || b.pins - a.pins);
+  // 同一电源名仅保留面积最大的一个主网络，避免重复标签占满快捷栏
+  const seenName = new Set(), picked = [];
+  for (const n of cands) {
+    const k = n.name.toUpperCase();
+    if (seenName.has(k)) continue;
+    seenName.add(k);
+    picked.push(n);
+    if (picked.length >= 18) break;
+  }
+  if (!picked.length) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  $('#pwrCnt').textContent = picked.length + ' ' + t('nUnit');
+  box.innerHTML = picked.map(n => `<span class="chip pwr ${activeNet === n.nid ? 'on' : ''}" data-nid="${esc(n.nid)}" title="${esc(n.aliases.join(' / '))}">${esc(n.name)}<i>${n.pins}</i></span>`).join('');
+  box.querySelectorAll('.chip.pwr').forEach(ch => ch.onclick = () => {
+    $('#q').value = ch.childNodes[0].textContent;
+    selectNet(ch.dataset.nid);
+  });
+}
 
 function buildLists() {
   const cnt = {};
@@ -1288,7 +1436,7 @@ function buildLists() {
   const rank = x => { const i = order.indexOf(x); return i < 0 ? 99 : i; };
   const ts = Object.keys(cnt).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   $('#chips').innerHTML = ts.map(ty => `<span class="chip" data-t="${esc(ty)}">${esc(ty)} ${esc(typeName(ty))}<i>${cnt[ty]}</i></span>`).join('');
-  document.querySelectorAll('.chip').forEach(ch => ch.onclick = () => searchFor(ch.dataset.t));
+  document.querySelectorAll('#chips .chip').forEach(ch => ch.onclick = () => searchFor(ch.dataset.t));
   $('#total').textContent = comps.length + ' ' + t('nUnit');
   const mech = ['SH', 'ZZ', 'LOGO', 'FID', 'MARK', 'H', 'MH', 'LBL'];
   $('#list').innerHTML = comps.map(c => `<div data-ref="${esc(c._key)}" class="${c.bom || mech.includes(c.type) ? '' : 'nobom'}" title="${esc(c.bom ? [c.bom.value, c.bom.pn].filter(Boolean).join(' ') : t('noBom'))}">${esc(c.ref)}</div>`).join('');
@@ -1314,11 +1462,12 @@ function buildLayerPanel() {
     const da = order.indexOf(a.base) - order.indexOf(b.base);
     return da !== 0 ? da : a.id.localeCompare(b.id, undefined, {numeric: true});
   }).forEach(L => {
-    const row = document.createElement('div'); row.className = 'row';
+    const row = document.createElement('div'); row.className = 'row' + (soloLayerId === L.id ? ' solo' : '');
     row.title = L.file || '';
-    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span>${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L)}">`;
-    const [cb, , col, rng] = row.children;
-    cb.onchange = () => { V.vis[L.id] = cb.checked; applyAppearance(); };
+    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span class="lname" title="${esc(t('soloTip'))}">${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L)}">`;
+    const [cb, lname, col, rng] = row.children;
+    cb.onchange = () => { exitSoloLayer(false); V.vis[L.id] = cb.checked; buildLayerPanel(); applyAppearance(); };
+    lname.onclick = () => toggleSoloLayer(L.id);
     col.oninput = () => { S.colors[L.id] = col.value; applyAppearance(); };
     rng.oninput = () => { S.opacity[L.id] = +rng.value; applyAppearance(); };
     row.dataset.id = L.id;
@@ -1333,6 +1482,7 @@ document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
   const name = b.dataset.preset;
   if (name === 'top') return applySideAndMode(false, 0, true);
   if (name === 'bot') return applySideAndMode(true, 0, true);
+  exitSoloLayer(false);
   dimOtherSide = false;
   D.layers.forEach(L => {
     V.vis[L.id] = name === 'all' ? !['top_paste', 'bot_paste', 'other'].includes(L.base) : ['top_silk', 'outline'].includes(L.base);
@@ -1422,6 +1572,16 @@ window.addEventListener('keydown', e => {
   }
   if (document.activeElement === $('#q') || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'f')) { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (e.key >= '1' && e.key <= '9') {
+    const cuOrder = D.layers.filter(L => L.base === 'top_cu' || L.base === 'inner' || L.base === 'bot_cu')
+      .sort((a, b) => {
+        const ra = a.base === 'top_cu' ? 0 : a.base === 'bot_cu' ? 99 : (+a.kind.slice(5) || 1);
+        const rb = b.base === 'top_cu' ? 0 : b.base === 'bot_cu' ? 99 : (+b.kind.slice(5) || 1);
+        return ra - rb;
+      });
+    const target = cuOrder[+e.key - 1];
+    if (target) toggleSoloLayer(target.id);
+  }
   else if (e.key === 'Escape') clearAll();
   else if (e.key.toLowerCase() === 'f') $('#zfit').click();
   else if (e.key.toLowerCase() === 'b') applySideAndMode(!mirror, singleMode, true);
@@ -1446,7 +1606,7 @@ function applyLang() {
   $('#srcinfo').textContent = `${t('src')}: ${D.sources.join(' + ')}`;
   $('#srcinfo').title = $('#srcinfo').textContent;
   if (D.photo) $('#photoTag').textContent = photoSide === 'bottom' ? t('photoBot') : t('photoTop');
-  updateAutoZoomBtn(); updateNetBtn(); buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); renderAll(); renderCards(); renderNetCard();
+  updateAutoZoomBtn(); updateNetBtn(); buildThemes(); buildLayerPanel(); buildPowerChips(); buildLists(); applyAppearance(); renderAll(); renderCards(); renderNetCard();
   if (sel.length) $('#status').textContent = t('nHl', sel.length);
 }
 $('#bLang').onclick = () => { S.lang = S.lang === 'en' ? 'zh' : 'en'; save(); applyLang(); };

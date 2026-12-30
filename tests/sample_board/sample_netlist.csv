@@ -1,0 +1,6 @@
+﻿Designator,Pin,Net
+J1,1,GND
+J1,4,VCC_3V3
+U1,1,VCC_3V3
+U1,4,SIG_CLK
+U2,1,SIG_CLK
