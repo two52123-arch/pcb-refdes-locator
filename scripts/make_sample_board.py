@@ -94,18 +94,26 @@ def _build_gerbers():
 
     top_rects = u1_pads + r1_pads + r2_pads + c1_pads + c2_pads + led1_pads
     bot_rects = u2_pads + r3_pads + c3_pads
+    # 跨层过孔：把顶层 U1 右侧焊盘 (32.1, 20.975) 通过内层1走线连到底层 U2 左侧焊盘 (41.3, 15.905)
+    vias = [(34.5, 21.0), (40.0, 15.905)]
     top_traces = [
         (14.8, 28.0, 19.0, 28.0),
         (21.0, 28.0, 27.9, 20.975),
         (14.8, 23.0, 19.0, 23.0),
         (21.0, 23.0, 27.9, 19.675),
         (32.1, 20.975, 43.2, 28.0),
+        (32.1, 20.975, 34.5, 21.0),
         (13.81, 10.0, 29.025, 17.9),
     ]
     bot_traces = [
         (32.8, 10.0, 37.2, 10.0),
         (38.8, 10.0, 41.3, 12.095),
+        (40.0, 15.905, 41.3, 15.905),
     ]
+    in1_traces = [
+        (34.5, 21.0, 40.0, 15.905),
+    ]
+    via_pads = [(x, y, 0.7) for x, y in vias]
 
     gko = _gbr_header("Board Outline") + ["%ADD10C,0.1500*%"]
     _draw_rect_outline(gko, 0.0, 0.0, W, H)
@@ -137,14 +145,17 @@ def _build_gerbers():
         "M48",
         "METRIC,TZ",
         "T1C1.000",
+        "T2C0.350",
         "%",
         "T1",
-    ] + [f"X{x:.3f}Y10.000" for x in j1_xs] + ["M30"]
+    ] + [f"X{x:.3f}Y10.000" for x in j1_xs] + ["T2"] + [f"X{x:.3f}Y{y:.3f}" for x, y in vias] + ["M30"]
 
     return {
         "Gerber_BoardOutlineLayer.GKO": "\n".join(gko) + "\n",
-        "Gerber_TopLayer.GTL": emit_smd_layer("Top Copper", top_rects, j1_pads, top_traces),
-        "Gerber_BottomLayer.GBL": emit_smd_layer("Bottom Copper", bot_rects, j1_pads, bot_traces),
+        "Gerber_TopLayer.GTL": emit_smd_layer("Top Copper", top_rects, j1_pads + via_pads, top_traces),
+        "Gerber_InnerLayer1.G1": emit_smd_layer("Inner Layer 1", [], via_pads, in1_traces),
+        "Gerber_InnerLayer2.G2": emit_smd_layer("Inner Layer 2", [(10.0, 28.0, 4.0, 4.0)], j1_pads[:1]),
+        "Gerber_BottomLayer.GBL": emit_smd_layer("Bottom Copper", bot_rects, j1_pads + via_pads, bot_traces),
         "Gerber_TopSolderMaskLayer.GTS": emit_smd_layer("Top Mask", top_rects, j1_pads),
         "Gerber_BottomSolderMaskLayer.GBS": emit_smd_layer("Bottom Mask", bot_rects, j1_pads),
         "Gerber_TopSilkscreenLayer.GTO": "\n".join(gto) + "\n",

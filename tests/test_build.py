@@ -42,6 +42,9 @@ class TestSampleBoardBuild(unittest.TestCase):
             self.assertEqual(summary["withBom"], 10)
             self.assertEqual(summary["schItems"], 10)
             self.assertEqual(set(summary["photoSides"]), {"top", "bottom"})
+            self.assertIn("inner1", summary["layers"])
+            self.assertIn("inner2", summary["layers"])
+            self.assertGreater(summary["nets"], 0)
 
             html = out_html.read_text(encoding="utf-8")
             self.assertNotIn("/*__DATA__*/null", html)
@@ -51,6 +54,13 @@ class TestSampleBoardBuild(unittest.TestCase):
             self.assertIsNotNone(m)
             data = json.loads(m.group(1))
             by_ref = {c["ref"]: c for c in data["components"]}
+            # 验证 U1 通过内层1过孔连到底层 U2
+            u1_nets = {p.get("net") for p in by_ref["U1"]["pads"] if p.get("net")}
+            u2_nets = {p.get("net") for p in by_ref["U2"]["pads"] if p.get("net")}
+            shared = u1_nets & u2_nets
+            self.assertTrue(shared, "Expected cross-layer net connecting U1 and U2 via inner1")
+            net_info = data["nets"]["nets"][str(next(iter(shared)))]
+            self.assertIn("inner1", net_info["layers"])
 
             self.assertEqual(set(by_ref), {"U1", "R1", "R2", "C1", "C2", "LED1", "J1", "U2", "R3", "C3"})
             self.assertEqual(len(by_ref["U1"]["pads"]), 17)

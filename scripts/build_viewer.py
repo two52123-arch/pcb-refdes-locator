@@ -56,6 +56,22 @@ def build(args, log=print):
             c["bom"]["_fromPnp"] = True
         c.pop("pnp", None)
 
+    if getattr(args, "extra_layers_pdf", None):
+        import src_extra_layers
+        ref_im = next((L["image"] for L in board["layers"] if L["kind"] in ("top_cu", "bot_cu", "top_silk")), board["layers"][0]["image"])
+        extra_layers = src_extra_layers.extract(
+            args.extra_layers_pdf, board["clip"], board["outline"], ref_im.size, log=log
+        )
+        if extra_layers:
+            insert_at = next((i + 1 for i, L in enumerate(board["layers"]) if L["kind"] == "top_cu"), len(board["layers"]))
+            board["layers"][insert_at:insert_at] = extra_layers
+            sources.append(Path(args.extra_layers_pdf).name)
+
+    nets = None
+    if not getattr(args, "no_nets", False):
+        import net_trace
+        nets = net_trace.build_net_maps(board, log=log)
+
     layers = []
     total = 0
     for L in board["layers"]:
@@ -65,7 +81,9 @@ def build(args, log=print):
         zh, en = LAYER_KINDS.get(kb, LAYER_KINDS["other"])
         if kb == "inner":
             n = L["kind"][5:] or "1"
-            zh, en = f"内层铜 {n}", f"Inner Copper {n}"
+            lbl = L["name"] if L["name"] and not L["name"].lower().endswith((".gbr", ".g1", ".g2", ".g3", ".g4")) else ""
+            zh = f"内层 {n}" + (f" · {lbl}" if lbl else "")
+            en = f"Inner {n}" + (f" · {lbl}" if lbl else "")
         layers.append({"id": L["id"], "kind": L["kind"], "base": kb, "zh": zh, "en": en, "file": L["name"],
                        "on": kb in DEFAULT_ON, "src": src})
         log(f"[layer] {L['id']:10s} {L['image'].width}x{L['image'].height}  {size / 1024:.0f} KB  ({L['name']})")
@@ -107,6 +125,7 @@ def build(args, log=print):
         "layers": layers,
         "types": types_table(comps),
         "components": comps,
+        "nets": nets,
         "schematic": schematic,
         "photo": photo,
         "defaults": {"theme": args.theme, "lang": args.lang},
@@ -127,6 +146,7 @@ def build(args, log=print):
         "withBom": sum(1 for c in comps if c.get("bom") and not c["bom"].get("_fromPnp")),
         "schItems": len(schematic["items"]) if schematic else 0,
         "photoSides": list(photo.keys()) if photo else [],
+        "nets": len(nets["nets"]) if nets else 0,
     }
     log("[done] " + json.dumps(summary, ensure_ascii=False))
     if board.get("_tmp"):
@@ -145,6 +165,8 @@ def main(argv=None):
     ap.add_argument("--photo-pdf", help="实物电路板照片 PDF（第1页正面，第2页背面）")
     ap.add_argument("--photo-top", help="实物电路板正面照片（PNG/JPG/WEBP）")
     ap.add_argument("--photo-bottom", help="实物电路板背面照片（PNG/JPG/WEBP）")
+    ap.add_argument("--extra-layers-pdf", help="补充内层矢量 PDF（如用户手册中的内层走线/地层图）")
+    ap.add_argument("--no-nets", action="store_true", help="跳过自动物理铜皮网络追踪")
     ap.add_argument("-o", "--output", required=True, help="输出 HTML 路径")
     ap.add_argument("--title", help="页面标题")
     ap.add_argument("--theme", default="eda", choices=THEMES, help="默认配色方案")

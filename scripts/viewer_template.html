@@ -107,6 +107,15 @@ button.b:hover{border-color:var(--accent)}
 .split.h{height:5px;cursor:row-resize}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #boardbg{position:absolute;inset:0;background:var(--board);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 40px rgba(0,0,0,.45)}
+#netCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:48;image-rendering:pixelated}
+#pLayout.netmode{cursor:crosshair}
+.net-layers{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.net-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:12px;border:1px solid var(--line);background:#0c131b;color:var(--text);font-size:11.5px;cursor:pointer}
+.net-chip:hover,.net-chip.on{border-color:var(--accent);background:#12384b;color:#fff}
+.net-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.net-pins{display:flex;flex-wrap:wrap;gap:4px;max-height:160px;overflow:auto;margin-top:6px}
+.net-pin{font:11.5px Consolas,monospace;padding:2px 6px;border-radius:4px;background:#0c131b;border:1px solid var(--line);color:var(--text);cursor:pointer}
+.net-pin:hover{border-color:var(--accent);color:var(--accent)}
 .lyr{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
 .ov{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .ov .dim{fill:#000}
@@ -153,6 +162,7 @@ button.b:hover{border-color:var(--accent)}
     <div class="hint" data-i18n-html="hint"></div>
     <div id="status"></div>
     <div class="scroll">
+      <div class="sec" id="netsec" style="display:none"><h2><span data-i18n="netTitle"></span><span id="netCnt"></span></h2><div id="netCard"></div></div>
       <div class="sec" id="cardsec" style="display:none"><h2><span data-i18n="results"></span><span id="cnt"></span></h2><div id="cards"></div></div>
       <div class="sec"><h2 data-i18n="byType"></h2><div class="chips" id="chips"></div></div>
       <div class="sec"><h2><span data-i18n="allRefs"></span><span id="total"></span></h2><div class="list" id="list"></div></div>
@@ -200,6 +210,7 @@ button.b:hover{border-color:var(--accent)}
         <button class="pill" id="bSide" data-i18n-title="bSideTip"></button>
         <button class="pill" id="bSingle" data-i18n-title="bSingleTip"></button>
         <button class="pill" id="bAutoZoom" data-i18n-title="bAutoTip"></button>
+        <button class="pill" id="bNet" data-i18n-title="bNetTip"></button>
       </div>
       <div class="ttools">
         <button id="bLang" title="中文 / English">EN</button>
@@ -219,7 +230,7 @@ button.b:hover{border-color:var(--accent)}
       <div class="split v" id="sp1" style="display:none"></div>
       <div id="rightStack">
         <div class="pane focused" id="pLayout">
-          <div class="stage" id="stage"><div id="boardbg"></div><svg class="ov" id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="stage" id="stage"><div id="boardbg"></div><canvas id="netCanvas"></canvas><svg class="ov" id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
           <div class="ptag"><span id="layoutTag"></span></div>
           <div class="zoomlbl" id="zoomlbl"></div>
         </div>
@@ -245,7 +256,7 @@ const D = /*__DATA__*/null;
 const STR = {
   zh: {
     ph: '输入位号，例如 U1、Q3、C5 …', clearTip: '清除 (Esc)',
-    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 整类 <code>TP</code> · 按值 <code>0.1uF</code> · <code>Shift+S</code> 单层 · <code>B</code> 翻面 · <code>Z</code> 自动放大 · <code>/</code> 搜索',
+    hint: '多选 <code>U1 Q1</code> · 范围 <code>R20-R30</code> · 整类 <code>TP</code> · <code>Shift+S</code> 单层 · <code>B</code> 翻面 · <code>Z</code> 自动放大 · <code>N</code> / <code>Ctrl+点击</code> 查网络',
     results: '搜索结果', byType: '按类别', allRefs: '全部位号', appearance: '外观配色', layers: '图层', options: '选项',
     boardColor: '板底颜色', bgColor: '背景颜色', hlColor: '高亮颜色', dimLevel: '压暗程度', modified: '（已修改，自动保存）',
     pTop: '顶面视图', pBot: '底面视图', pSilk: '仅丝印', pAll: '全部图层',
@@ -255,6 +266,10 @@ const STR = {
     bSideTip: '点击或按 B 键翻转顶/底面', bSingleTip: '点击或按 Shift+S 切换单层模式',
     bAutoTip: '点击或按 Z 键开关「选中后自动放大」（关闭时保持当前缩放直接高亮）',
     autoZoomOn: '自动放大: 开 · Z', autoZoomOff: '自动放大: 关 · Z',
+    bNetTip: '点击或按 N 键开关「查网络模式」（或任意模式下按住 Ctrl 点击焊盘/走线）',
+    netOn: '查网络: 开 · N', netOff: '查网络: 关 · N',
+    netTitle: '跨层网络 (X-Ray)', netLayers: '经过铜层', netAllLayers: '全部铜层', netPins: '相连引脚',
+    netStatus: (id, n, l) => `网络 #${id} · ${n} 个引脚 · 经过 ${l} 层`, netEmpty: '此处未检测到铜皮网络',
     modes: ['当前面完整', '单层隔离', '双面全显'],
     phFlip: '正/反面', phCalib: '校准板角', phReset: '重置角点',
     photoTop: '实物板 · 正面', photoBot: '实物板 · 背面',
@@ -274,7 +289,7 @@ const STR = {
   },
   en: {
     ph: 'Designator, e.g. U1, Q3, C5 …', clearTip: 'Clear (Esc)',
-    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · class <code>TP</code> · value <code>0.1uF</code> · <code>Shift+S</code> single-layer · <code>B</code> flip · <code>Z</code> auto-zoom · <code>/</code> search',
+    hint: 'Multi <code>U1 Q1</code> · range <code>R20-R30</code> · class <code>TP</code> · <code>Shift+S</code> single-layer · <code>B</code> flip · <code>Z</code> auto-zoom · <code>N</code> / <code>Ctrl+Click</code> net',
     results: 'Results', byType: 'By type', allRefs: 'All designators', appearance: 'Appearance', layers: 'Layers', options: 'Options',
     boardColor: 'Board color', bgColor: 'Background', hlColor: 'Highlight', dimLevel: 'Dimming', modified: '(modified, auto-saved)',
     pTop: 'Top view', pBot: 'Bottom view', pSilk: 'Silk only', pAll: 'All layers',
@@ -284,6 +299,10 @@ const STR = {
     bSideTip: 'Click or press B to flip Top/Bottom', bSingleTip: 'Click or press Shift+S to cycle layer isolation',
     bAutoTip: 'Click or press Z to toggle Auto-Zoom on selection (when off, highlight at current zoom)',
     autoZoomOn: 'Auto-Zoom: On · Z', autoZoomOff: 'Auto-Zoom: Off · Z',
+    bNetTip: 'Click or press N to toggle Net Probe mode (or Ctrl+Click any pad/trace)',
+    netOn: 'Net Probe: On · N', netOff: 'Net Probe: Off · N',
+    netTitle: 'Cross-Layer Net (X-Ray)', netLayers: 'Copper layers', netAllLayers: 'All layers', netPins: 'Connected pins',
+    netStatus: (id, n, l) => `Net #${id} · ${n} pins · ${l} layers`, netEmpty: 'No copper net at cursor',
     modes: ['Active Side', 'Single Layer', 'Both Sides'],
     phFlip: 'Top/Bot', phCalib: 'Calibrate', phReset: 'Reset',
     photoTop: 'Photo · Top', photoBot: 'Photo · Bottom',
@@ -304,13 +323,14 @@ const STR = {
 };
 
 /* ================= 配色方案 ================= */
-const realOp = {top_cu: 1, bot_cu: .85, inner: .6, top_mask: 1, bot_mask: 1, top_paste: .9, bot_paste: .9, top_silk: 1, bot_silk: 1, drill: 1, outline: 1};
+const innerDef = {inner: '#c58b3c', inner1: '#e6a23c', inner2: '#2ecc71', inner3: '#b36bff', inner4: '#1abc9c'};
+const realOp = {top_cu: 1, bot_cu: .85, inner: .75, top_mask: 1, bot_mask: 1, top_paste: .9, bot_paste: .9, top_silk: 1, bot_silk: 1, drill: 1, outline: 1};
 const mk = (board, bg, hl, cu, cu2, mask, silk, silk2, drill, outline, extra = {}) => ({board, bg, hl, op: realOp,
-  colors: Object.assign({top_cu: cu, bot_cu: cu2, inner: cu2, top_mask: mask, bot_mask: mask, top_paste: '#c4c4c4', bot_paste: '#aaaaaa', top_silk: silk, bot_silk: silk2, drill, outline, other: '#bbbbbb'}, extra)});
+  colors: Object.assign({top_cu: cu, bot_cu: cu2, top_mask: mask, bot_mask: mask, top_paste: '#c4c4c4', bot_paste: '#aaaaaa', top_silk: silk, bot_silk: silk2, drill, outline, other: '#bbbbbb'}, innerDef, extra)});
 const THEMES = {
   eda:    {zh: 'EDA 深色', en: 'EDA dark', board: '#0d3b2c', bg: '#0f1720', hl: '#00e0ff',
-           op: {top_cu: .55, bot_cu: .55, inner: .5, top_mask: .8, bot_mask: .8, top_paste: .8, bot_paste: .8, top_silk: 1, bot_silk: 1, drill: .9, outline: 1},
-           colors: {top_cu: '#d4483b', bot_cu: '#3b78d4', inner: '#c58b3c', top_mask: '#e0b040', bot_mask: '#b48ce0', top_paste: '#9aa4ad', bot_paste: '#7f8a94', top_silk: '#f4f4f4', bot_silk: '#f2d35b', drill: '#7fe07f', outline: '#e8e8e8', other: '#bbbbbb'}},
+           op: {top_cu: .55, bot_cu: .55, inner: .65, top_mask: .8, bot_mask: .8, top_paste: .8, bot_paste: .8, top_silk: 1, bot_silk: 1, drill: .9, outline: 1},
+           colors: Object.assign({top_cu: '#d4483b', bot_cu: '#3b78d4', top_mask: '#e0b040', bot_mask: '#b48ce0', top_paste: '#9aa4ad', bot_paste: '#7f8a94', top_silk: '#f4f4f4', bot_silk: '#f2d35b', drill: '#7fe07f', outline: '#e8e8e8', other: '#bbbbbb'}, innerDef)},
   green:  Object.assign(mk('#0a5530', '#0e1a14', '#00e5ff', '#2f8f52', '#236f3f', '#d8b45a', '#ffffff', '#e8e8e8', '#0b0b0b', '#f0c000'), {zh: '绿油', en: 'Green'}),
   black:  Object.assign(mk('#161616', '#0b0b0b', '#00e5ff', '#3d3d3d', '#2e2e2e', '#d4af37', '#ffffff', '#dcdcdc', '#5a5a5a', '#d0d0d0'), {zh: '黑油', en: 'Black'}),
   blue:   Object.assign(mk('#0b3a8a', '#0a1630', '#ffd23f', '#2e66c6', '#2552a6', '#d8b45a', '#ffffff', '#e8e8e8', '#061430', '#f0c000'), {zh: '蓝油', en: 'Blue'}),
@@ -318,8 +338,8 @@ const THEMES = {
   white:  Object.assign(mk('#f3f3ee', '#d5dbe1', '#0077ff', '#dfdfd4', '#d0d0c4', '#c9a548', '#111111', '#444444', '#555555', '#666666'), {zh: '白油', en: 'White'}),
   purple: Object.assign(mk('#4a1c6e', '#170a22', '#00e5ff', '#6c3b98', '#5a2f82', '#d8b45a', '#ffffff', '#e8e8e8', '#12051c', '#f0c000'), {zh: '紫油', en: 'Purple'}),
   paper:  {zh: '纸面', en: 'Paper', board: '#ffffff', bg: '#e9edf1', hl: '#0077ff',
-           op: {top_cu: .6, bot_cu: .6, inner: .5, top_mask: .8, bot_mask: .8, top_paste: .7, bot_paste: .7, top_silk: 1, bot_silk: 1, drill: 1, outline: 1},
-           colors: {top_cu: '#e8a59b', bot_cu: '#9bb8e8', inner: '#e0c08a', top_mask: '#f0d890', bot_mask: '#d8c4f0', top_paste: '#cccccc', bot_paste: '#bbbbbb', top_silk: '#111111', bot_silk: '#8a6d00', drill: '#666666', outline: '#000000', other: '#888888'}},
+           op: {top_cu: .6, bot_cu: .6, inner: .55, top_mask: .8, bot_mask: .8, top_paste: .7, bot_paste: .7, top_silk: 1, bot_silk: 1, drill: 1, outline: 1},
+           colors: {top_cu: '#e8a59b', bot_cu: '#9bb8e8', inner: '#c87d1a', inner1: '#c87d1a', inner2: '#1f8a4c', inner3: '#7c3aed', inner4: '#0d9488', top_mask: '#f0d890', bot_mask: '#d8c4f0', top_paste: '#cccccc', bot_paste: '#bbbbbb', top_silk: '#111111', bot_silk: '#8a6d00', drill: '#666666', outline: '#000000', other: '#888888'}},
 };
 
 /* ================= 设置（localStorage） ================= */
@@ -336,8 +356,14 @@ if (S.autoZoomVer !== 1) { S.opts.optAuto = false; S.autoZoomVer = 1; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(BOARD_KEY, JSON.stringify(V)); } catch (e) {} };
 const T = () => THEMES[S.theme];
 const t = (k, ...a) => { const v = (STR[S.lang] || STR.zh)[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
-const colorOf = base => S.colors[base] || T().colors[base] || T().colors.other;
-const opOf = base => S.opacity[base] ?? T().op[base] ?? 1;
+const colorOf = L => {
+  const id = typeof L === 'string' ? L : L.id, base = typeof L === 'string' ? L : L.base;
+  return S.colors[id] || S.colors[base] || T().colors[id] || T().colors[base] || T().colors.other;
+};
+const opOf = L => {
+  const id = typeof L === 'string' ? L : L.id, base = typeof L === 'string' ? L : L.base;
+  return S.opacity[id] ?? S.opacity[base] ?? T().op[id] ?? T().op[base] ?? 1;
+};
 const isModified = () => Object.keys(S.colors).length || Object.keys(S.opacity).length || S.board || S.bg || S.hl;
 
 /* ================= 基础数据 ================= */
@@ -426,7 +452,7 @@ function makePane(el, stage, opts) {
     if (moved) return;
     const r = el.getBoundingClientRect();
     const [ux, uy] = screen2u(e.clientX - r.left, e.clientY - r.top);
-    if (opts.onClick) opts.onClick(ux, uy);
+    if (opts.onClick) opts.onClick(ux, uy, e);
   });
   el.addEventListener('pointerleave', () => { tip.style.display = 'none'; if (hover) { hover = null; renderAll(); } });
   el.addEventListener('wheel', e => {
@@ -497,7 +523,10 @@ const layoutPane = makePane($('#pLayout'), $('#stage'), {
     if (hv !== hover) { hover = hv; renderAll(); }
     showTip(c, e);
   },
-  onClick: (x, y) => {
+  onClick: (x, y, e) => {
+    if (D.nets && (netMode || e.ctrlKey || e.metaKey)) {
+      probeNetAt(x, y); return;
+    }
     const c = pickLayout(x, y);
     if (c) selectFromPane(c, 'layout');
   }
@@ -517,8 +546,8 @@ function applyAppearance() {
   D.layers.forEach(L => {
     const el = layerEls[L.id];
     el.style.display = V.vis[L.id] ? '' : 'none';
-    el.style.background = colorOf(L.base);
-    let op = opOf(L.base);
+    el.style.background = colorOf(L);
+    let op = opOf(L);
     if (dimOtherSide && (L.base.startsWith('top_') || L.base.startsWith('bot_')) && !L.base.startsWith(activeSidePrefix)) {
       op *= 0.28;
     }
@@ -526,6 +555,7 @@ function applyAppearance() {
     el.style.zIndex = 1 + order.indexOf(L.base);
   });
   ov.style.zIndex = 50;
+  if (activeNet) renderNetCanvas();
   $('#layoutTag').textContent = mirror ? t('viewBot') : t('viewTop');
   $('#bSide').textContent = mirror ? t('sideBotBtn') : t('sideTopBtn');
   $('#bSingle').textContent = `Shift+S: ${t('modes')[singleMode]}`;
@@ -587,8 +617,137 @@ function renderLayout() {
       h += rectEl(expand(c.bbox, 0.35), 'hl');
     });
   }
+  if (activeNet && D.nets?.nets[activeNet]) {
+    const pinSet = new Set(D.nets.nets[activeNet].pins);
+    comps.forEach(c => c.pads.forEach(p => {
+      if (p.net === +activeNet || pinSet.has(`${c.ref}-${p.n}`)) h += rectEl(p.b, 'pad');
+    }));
+  }
   if (hover && !sel.includes(hover)) h += rectEl(expand(byRef[hover].bbox, 0.3), 'hov');
   ov.innerHTML = h;
+}
+
+/* ================= 跨层网络追踪 & X-Ray 高亮 ================= */
+let netMode = false, activeNet = null, netLayerFilter = null;
+const netCache = {};
+let netDecodePromise = null;
+function hex2rgb(hex) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '#00e0ff');
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 224, 255];
+}
+function ensureNetDecoded() {
+  if (!D.nets) return Promise.resolve(false);
+  if (netDecodePromise) return netDecodePromise;
+  const {w, h, layers} = D.nets;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', {willReadFrequently: true});
+  netDecodePromise = Promise.all(layers.map(nl => new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const arr = new Uint16Array(w * h);
+      for (let i = 0, j = 0; i < arr.length; i++, j += 4) {
+        if (d[j + 3]) arr[i] = d[j] | (d[j + 1] << 8);
+      }
+      netCache[nl.id] = arr; res();
+    };
+    img.onerror = () => res();
+    img.src = nl.src;
+  }))).then(() => true);
+  return netDecodePromise;
+}
+async function probeNetAt(x, y) {
+  if (!D.nets) return;
+  const c = pickLayout(x, y, mirror, singleMode === 2);
+  if (c) {
+    const inside = (b, m) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
+    const pad = c.pads.find(p => inside(p.b, 0.1) && p.net);
+    if (pad) { selectNet(pad.net); return; }
+  }
+  await ensureNetDecoded();
+  const {w, h} = D.nets;
+  const px = Math.floor((x - CX) / CW * w), py = Math.floor((y - CY) / CH * h);
+  if (px < 0 || px >= w || py < 0 || py >= h) return;
+  const order = (mirror ? Z_BOT : Z_TOP).slice().reverse();
+  const cuIds = D.nets.layers.map(l => l.id).sort((a, b) => {
+    const la = D.layers.find(x => x.id === a), lb = D.layers.find(x => x.id === b);
+    return order.indexOf(la?.base || 'inner') - order.indexOf(lb?.base || 'inner');
+  });
+  const off = py * w + px;
+  for (const id of cuIds) {
+    if (!V.vis[id]) continue;
+    const nid = netCache[id]?.[off];
+    if (nid) { selectNet(nid); return; }
+  }
+  for (const id of cuIds) {
+    const nid = netCache[id]?.[off];
+    if (nid) { selectNet(nid); return; }
+  }
+  $('#status').textContent = t('netEmpty');
+}
+async function selectNet(nid, layerFilter = null) {
+  if (!D.nets || !D.nets.nets[nid]) return;
+  await ensureNetDecoded();
+  sel = []; renderCards();
+  activeNet = String(nid); netLayerFilter = layerFilter;
+  const info = D.nets.nets[activeNet];
+  $('#status').textContent = t('netStatus', activeNet, info.pins.length, info.layers.length);
+  renderNetCanvas();
+  renderNetCard();
+  renderLayout();
+}
+function clearNet() {
+  if (!activeNet) return;
+  activeNet = null; netLayerFilter = null;
+  renderNetCanvas(); renderNetCard(); renderLayout();
+}
+function renderNetCanvas() {
+  const cv = $('#netCanvas');
+  if (!D.nets || !activeNet || !D.nets.nets[activeNet]) {
+    cv.style.display = 'none'; return;
+  }
+  const {w, h} = D.nets;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  cv.style.display = '';
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  const data = img.data;
+  const dimA = Math.round(S.dim * 0.84 * 255);
+  for (let j = 3; j < data.length; j += 4) data[j] = dimA;
+  const target = +activeNet;
+  const info = D.nets.nets[activeNet];
+  const drawIds = netLayerFilter ? [netLayerFilter] : info.layers;
+  for (const lid of drawIds) {
+    const arr = netCache[lid];
+    if (!arr) continue;
+    const L = D.layers.find(x => x.id === lid);
+    const [r, g, b] = hex2rgb(L ? colorOf(L) : '#00e0ff');
+    for (let i = 0, j = 0; i < arr.length; i++, j += 4) {
+      if (arr[i] === target) { data[j] = r; data[j + 1] = g; data[j + 2] = b; data[j + 3] = 255; }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function renderNetCard() {
+  const sec = $('#netsec'), box = $('#netCard');
+  if (!activeNet || !D.nets?.nets[activeNet]) { sec.style.display = 'none'; return; }
+  const info = D.nets.nets[activeNet];
+  sec.style.display = '';
+  $('#netCnt').textContent = `#${activeNet}`;
+  const layerChips = [`<span class="net-chip ${!netLayerFilter ? 'on' : ''}" data-lid="">${t('netAllLayers')}</span>`]
+    .concat(info.layers.map(lid => {
+      const L = D.layers.find(x => x.id === lid);
+      const name = L ? (L[S.lang] || L.zh) : lid;
+      const col = L ? colorOf(L) : '#00e0ff';
+      return `<span class="net-chip ${netLayerFilter === lid ? 'on' : ''}" data-lid="${esc(lid)}"><i class="net-dot" style="background:${col}"></i>${esc(name)}</span>`;
+    })).join('');
+  const pinChips = info.pins.map(p => `<span class="net-pin" data-ref="${esc(p.split('-')[0])}">${esc(p)}</span>`).join('');
+  box.innerHTML = `<div class="card single"><div class="top"><span class="ref">#${activeNet}</span><span class="badge">${info.pins.length} pins</span><span class="badge">${info.layers.length} layers</span></div>` +
+    `<div style="margin-top:6px;font-size:11.5px;color:var(--muted)">${t('netLayers')}</div><div class="net-layers">${layerChips}</div>` +
+    `<div style="margin-top:4px;font-size:11.5px;color:var(--muted)">${t('netPins')}</div><div class="net-pins">${pinChips}</div></div>`;
+  box.querySelectorAll('.net-chip').forEach(el => el.onclick = () => selectNet(activeNet, el.dataset.lid || null));
+  box.querySelectorAll('.net-pin').forEach(el => el.onclick = () => searchFor(el.dataset.ref));
 }
 
 /* ================= 2. 实物电路板照片 Pane（2D 单应矩阵 + 4 角校准） ================= */
@@ -954,6 +1113,7 @@ function zoomVisibleToSel(instant = false) {
 }
 
 function setSel(refs, {fit = opt('optAuto'), status, autoSide = opt('optAutoSide')} = {}) {
+  clearNet();
   sel = refs;
   if (autoSide && refs.length) {
     const sides = new Set(refs.map(r => byRef[r].side).filter(sd => sd !== 'THT'));
@@ -1086,7 +1246,7 @@ $('#q').addEventListener('keydown', e => {
   items[sIdx]?.scrollIntoView({block: 'nearest'});
 });
 $('#q').addEventListener('blur', () => setTimeout(() => $('#sugg').style.display = 'none', 120));
-function clearAll() { $('#q').value = ''; $('#sugg').style.display = 'none'; setSel([], {fit: false}); }
+function clearAll() { clearNet(); $('#q').value = ''; $('#sugg').style.display = 'none'; setSel([], {fit: false}); }
 $('#clear').onclick = () => { clearAll(); $('#q').focus(); };
 function searchFor(q) { $('#q').value = q; $('#sugg').style.display = 'none'; runSearch(true); }
 
@@ -1119,20 +1279,20 @@ function buildThemes() {
 function buildLayerPanel() {
   const box = $('#layers'); box.innerHTML = '';
   const order = Z_TOP.slice().reverse();
-  D.layers.slice().sort((a, b) => order.indexOf(a.base) - order.indexOf(b.base)).forEach(L => {
+  D.layers.slice().sort((a, b) => {
+    const da = order.indexOf(a.base) - order.indexOf(b.base);
+    return da !== 0 ? da : a.id.localeCompare(b.id, undefined, {numeric: true});
+  }).forEach(L => {
     const row = document.createElement('div'); row.className = 'row';
     row.title = L.file || '';
-    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span>${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L.base)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L.base)}">`;
+    row.innerHTML = `<input type="checkbox" ${V.vis[L.id] ? 'checked' : ''}><span>${esc(L[S.lang] || L.zh)}</span><input type="color" value="${colorOf(L)}"><input type="range" min="0.05" max="1" step="0.05" value="${opOf(L)}">`;
     const [cb, , col, rng] = row.children;
     cb.onchange = () => { V.vis[L.id] = cb.checked; applyAppearance(); };
-    col.oninput = () => { S.colors[L.base] = col.value; syncSameBase(L, 'color', col.value); applyAppearance(); };
-    rng.oninput = () => { S.opacity[L.base] = +rng.value; syncSameBase(L, 'op', rng.value); applyAppearance(); };
-    row.dataset.base = L.base;
+    col.oninput = () => { S.colors[L.id] = col.value; applyAppearance(); };
+    rng.oninput = () => { S.opacity[L.id] = +rng.value; applyAppearance(); };
+    row.dataset.id = L.id;
     box.appendChild(row);
   });
-}
-function syncSameBase(L, what, v) {
-  document.querySelectorAll(`#layers .row[data-base="${L.base}"]`).forEach(r => { r.children[what === 'color' ? 2 : 3].value = v; });
 }
 $('#cBoard').oninput = e => { S.board = e.target.value; applyAppearance(); };
 $('#cBg').oninput = e => { S.bg = e.target.value; applyAppearance(); };
@@ -1150,10 +1310,10 @@ document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
   buildLayerPanel(); applyAppearance(); renderAll();
 });
 $('#bExport').onclick = () => {
-  const bases = [...new Set(Object.keys(T().colors).concat(D.layers.map(L => L.base)))];
+  const keys = [...new Set(Object.keys(T().colors).concat(D.layers.map(L => L.id)))];
   const cfg = {app: 'pcb-refdes-locator', type: 'colors', version: 2, theme: S.theme,
     board: S.board || T().board, bg: S.bg || T().bg, hl: S.hl || T().hl, dim: S.dim,
-    colors: Object.fromEntries(bases.map(b => [b, colorOf(b)])), opacity: Object.fromEntries(bases.map(b => [b, opOf(b)])),
+    colors: Object.fromEntries(keys.map(k => [k, colorOf(k)])), opacity: Object.fromEntries(keys.map(k => [k, opOf(k)])),
     photoCorners: V.photoCorners || {}};
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], {type: 'application/json'}));
@@ -1211,7 +1371,16 @@ function setAutoZoom(val) {
 }
 $('#bAutoZoom').onclick = () => setAutoZoom(!S.opts.optAuto);
 
-function syncOpts() { for (const k in S.opts) if ($('#' + k)) $('#' + k).checked = !!S.opts[k]; updateAutoZoomBtn(); }
+function updateNetBtn() {
+  if (!D.nets) { $('#bNet').style.display = 'none'; return; }
+  $('#bNet').textContent = netMode ? t('netOn') : t('netOff');
+  $('#bNet').classList.toggle('on', netMode);
+  $('#pLayout').classList.toggle('netmode', netMode);
+}
+function setNetMode(v) { netMode = !!v; updateNetBtn(); }
+$('#bNet').onclick = () => setNetMode(!netMode);
+
+function syncOpts() { for (const k in S.opts) if ($('#' + k)) $('#' + k).checked = !!S.opts[k]; updateAutoZoomBtn(); updateNetBtn(); }
 ['optAutoSide', 'optDim', 'optCross', 'optAll'].forEach(id => $('#' + id).onchange = e => { S.opts[id] = e.target.checked; save(); renderAll(); });
 $('#optAuto').onchange = e => setAutoZoom(e.target.checked);
 $('#optMirror').onchange = e => applySideAndMode(e.target.checked, singleMode, true);
@@ -1226,6 +1395,7 @@ window.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 'f') $('#zfit').click();
   else if (e.key.toLowerCase() === 'b') applySideAndMode(!mirror, singleMode, true);
   else if (e.key.toLowerCase() === 'z') setAutoZoom(!S.opts.optAuto);
+  else if (e.key.toLowerCase() === 'n' && D.nets) setNetMode(!netMode);
 });
 window.addEventListener('resize', () => {
   if (activeViews.has('layout')) layoutPane.applyT();
@@ -1245,7 +1415,7 @@ function applyLang() {
   $('#srcinfo').textContent = `${t('src')}: ${D.sources.join(' + ')}`;
   $('#srcinfo').title = $('#srcinfo').textContent;
   if (D.photo) $('#photoTag').textContent = photoSide === 'bottom' ? t('photoBot') : t('photoTop');
-  updateAutoZoomBtn(); buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); renderAll(); renderCards();
+  updateAutoZoomBtn(); updateNetBtn(); buildThemes(); buildLayerPanel(); buildLists(); applyAppearance(); renderAll(); renderCards(); renderNetCard();
   if (sel.length) $('#status').textContent = t('nHl', sel.length);
 }
 $('#bLang').onclick = () => { S.lang = S.lang === 'en' ? 'zh' : 'en'; save(); applyLang(); };

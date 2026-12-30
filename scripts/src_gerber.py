@@ -452,6 +452,7 @@ def extract(gerber_path, pnp_path, px_per_mm=None, max_px=4200, log=print):
         "outline": [gx0, -gy1, gx1, -gy0],
         "coordMode": "abs",
         "layers": layers,
+        "drills": [(x, -y, r) for x, y, r in drills],
         "components": out,
         "_tmp": tmp,
     }
