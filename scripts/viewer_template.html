@@ -84,7 +84,7 @@ button.b:hover{border-color:var(--accent)}
 .vbtn{border:0;background:transparent;color:var(--muted);padding:5px 11px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
 .vbtn:hover{color:var(--text);background:rgba(255,255,255,.04)}
 .vbtn.on{background:#12384b;color:var(--accent);box-shadow:inset 0 0 0 1px rgba(0,224,255,.35)}
-.pill{border:1px solid var(--line);background:#0c131b;color:var(--text);border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.pill{border:1px solid var(--line);background:#0c131b;color:var(--text);border-radius:7px;padding:4px 8px;font-size:12px;cursor:pointer;white-space:nowrap}
 .pill:hover{border-color:var(--accent)}
 .pill.iso{border-color:var(--accent2);color:var(--accent2)}
 .pill.on{background:#12384b;color:var(--accent);border-color:rgba(0,224,255,.55)}
@@ -124,6 +124,7 @@ button.b:hover{border-color:var(--accent)}
 .ov .pad{fill:var(--hl);fill-opacity:.52;stroke:var(--hl);stroke-width:1px;vector-effect:non-scaling-stroke}
 .ov .lbl{fill:var(--accent2);fill-opacity:.15;stroke:var(--accent2);stroke-width:1.5px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .ov .hov{fill:rgba(255,255,255,.10);stroke:#fff;stroke-width:1.5px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.ov .via-hl{fill:#fff;fill-opacity:.88;stroke:var(--accent2);stroke-width:1.8px;vector-effect:non-scaling-stroke}
 .ov .cross{stroke:var(--hl);stroke-opacity:.65;stroke-width:1px;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
 .ov.sch-ov .hl{fill:#ff7b00;fill-opacity:.16;stroke:#ff6a00;stroke-width:3px}
 .ov.sch-ov .cross{stroke:#ff6a00;stroke-opacity:.55}
@@ -528,7 +529,9 @@ const layoutPane = makePane($('#pLayout'), $('#stage'), {
       probeNetAt(x, y); return;
     }
     const c = pickLayout(x, y);
-    if (c) selectFromPane(c, 'layout');
+    if (c) { selectFromPane(c, 'layout'); return; }
+    const v = pickViaAt(x, y);
+    if (v) selectNet(v[2]);
   }
 });
 
@@ -622,6 +625,9 @@ function renderLayout() {
     comps.forEach(c => c.pads.forEach(p => {
       if (p.net === +activeNet || pinSet.has(`${c.ref}-${p.n}`)) h += rectEl(p.b, 'pad');
     }));
+    (D.nets.vias || []).forEach(v => {
+      if (v[2] === +activeNet) h += `<circle class="via-hl" cx="${v[0]}" cy="${v[1]}" r="0.32"/>`;
+    });
   }
   if (hover && !sel.includes(hover)) h += rectEl(expand(byRef[hover].bbox, 0.3), 'hov');
   ov.innerHTML = h;
@@ -657,6 +663,15 @@ function ensureNetDecoded() {
   }))).then(() => true);
   return netDecodePromise;
 }
+function pickViaAt(x, y, maxDist = 0.55) {
+  if (!D.nets?.vias) return null;
+  let best = null, bd = maxDist * maxDist;
+  for (const v of D.nets.vias) {
+    const d2 = (v[0] - x) * (v[0] - x) + (v[1] - y) * (v[1] - y);
+    if (d2 <= bd) { bd = d2; best = v; }
+  }
+  return best;
+}
 async function probeNetAt(x, y) {
   if (!D.nets) return;
   const c = pickLayout(x, y, mirror, singleMode === 2);
@@ -665,6 +680,8 @@ async function probeNetAt(x, y) {
     const pad = c.pads.find(p => inside(p.b, 0.1) && p.net);
     if (pad) { selectNet(pad.net); return; }
   }
+  const via = pickViaAt(x, y);
+  if (via) { selectNet(via[2]); return; }
   await ensureNetDecoded();
   const {w, h} = D.nets;
   const px = Math.floor((x - CX) / CW * w), py = Math.floor((y - CY) / CH * h);
@@ -674,14 +691,24 @@ async function probeNetAt(x, y) {
     const la = D.layers.find(x => x.id === a), lb = D.layers.find(x => x.id === b);
     return order.indexOf(la?.base || 'inner') - order.indexOf(lb?.base || 'inner');
   });
-  const off = py * w + px;
+  const sampleRing = (id) => {
+    const arr = netCache[id]; if (!arr) return 0;
+    for (let rad = 0; rad <= 4; rad++) {
+      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+        const xx = px + dx, yy = py + dy;
+        if (xx >= 0 && xx < w && yy >= 0 && yy < h) { const v = arr[yy * w + xx]; if (v) return v; }
+      }
+    }
+    return 0;
+  };
   for (const id of cuIds) {
     if (!V.vis[id]) continue;
-    const nid = netCache[id]?.[off];
+    const nid = sampleRing(id);
     if (nid) { selectNet(nid); return; }
   }
   for (const id of cuIds) {
-    const nid = netCache[id]?.[off];
+    const nid = sampleRing(id);
     if (nid) { selectNet(nid); return; }
   }
   $('#status').textContent = t('netEmpty');
@@ -718,13 +745,17 @@ function renderNetCanvas() {
   const target = +activeNet;
   const info = D.nets.nets[activeNet];
   const drawIds = netLayerFilter ? [netLayerFilter] : info.layers;
+  const drawn = new Uint8Array(w * h);
   for (const lid of drawIds) {
     const arr = netCache[lid];
     if (!arr) continue;
     const L = D.layers.find(x => x.id === lid);
     const [r, g, b] = hex2rgb(L ? colorOf(L) : '#00e0ff');
     for (let i = 0, j = 0; i < arr.length; i++, j += 4) {
-      if (arr[i] === target) { data[j] = r; data[j + 1] = g; data[j + 2] = b; data[j + 3] = 255; }
+      if (arr[i] === target) {
+        if (!drawn[i]) { data[j] = r; data[j + 1] = g; data[j + 2] = b; data[j + 3] = 240; drawn[i] = 1; }
+        else { data[j] = Math.round(data[j] * 0.45 + r * 0.55); data[j + 1] = Math.round(data[j + 1] * 0.45 + g * 0.55); data[j + 2] = Math.round(data[j + 2] * 0.45 + b * 0.55); }
+      }
     }
   }
   ctx.putImageData(img, 0, 0);

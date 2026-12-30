@@ -158,28 +158,33 @@ def build_net_maps(board, max_dim=1300, log=print):
             else:
                 parent[ra] = rb
 
-    # 钻孔/过孔跨层桥接：仅连接中心邻域内真正存在铜皮的层（防反焊盘误短路；大面积地/电源平面需 5x5 校验）
+    # 钻孔/过孔跨层桥接：在钻孔外缘的「焊环 (Annular Ring)」24 像素上采样，避开钻孔中心白洞与反焊盘
     is_plane = [L["kind"].startswith("inner") and float((lbl > 0).mean()) > 0.65 for L, lbl, _ in layer_labels]
+    ring = [(dx, dy) for dy in range(-3, 4) for dx in range(-3, 4) if 2.0 <= dx * dx + dy * dy <= 9.0]
     vias = _extract_drill_centers(board, nw, nh)
+    via_touched = []
     bridged = 0
     for vx, vy in vias:
         touched = []
         for idx, (L, lbl, _) in enumerate(layer_labels):
-            rad = 2 if is_plane[idx] else 1
-            x0, x1 = max(0, vx - rad), min(nw, vx + rad + 1)
-            y0, y1 = max(0, vy - rad), min(nh, vy + rad + 1)
-            patch = lbl[y0:y1, x0:x1]
-            nz = patch[patch > 0]
-            min_nz = 21 if is_plane[idx] else (9 if L["kind"].startswith("inner") else 2)
-            if nz.size >= min_nz:
-                vals, cnts = np.unique(nz, return_counts=True)
-                best_l = int(vals[np.argmax(cnts)])
+            vals = []
+            for dx, dy in ring:
+                xx, yy = vx + dx, vy + dy
+                if 0 <= xx < nw and 0 <= yy < nh:
+                    v = int(lbl[yy, xx])
+                    if v > 0:
+                        vals.append(v)
+            min_nz = 14 if is_plane[idx] else 6
+            if len(vals) >= min_nz:
+                best_l = max(set(vals), key=vals.count)
                 touched.append(offsets[idx] + best_l)
         if len(touched) >= 2:
             bridged += 1
             base = touched[0]
             for g in touched[1:]:
                 union(base, g)
+        if touched:
+            via_touched.append((vx, vy, touched[0]))
 
     # 映射每个器件焊盘到全局 root
     sx, sy = nw / cw, nh / ch
@@ -271,7 +276,20 @@ def build_net_maps(board, max_dim=1300, log=print):
             "src": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
         })
 
+    # 去重并输出全部有效过孔坐标 [[x_mm, y_mm, netId], ...] 供点击与发光高亮
+    via_out = []
+    seen_grid = set()
+    for vx, vy, g0 in via_touched:
+        nid = root_map.get(find(g0), 0)
+        if nid <= 0:
+            continue
+        key = (vx // 2, vy // 2)
+        if key in seen_grid:
+            continue
+        seen_grid.add(key)
+        via_out.append([round(cx + (vx + 0.5) / sx, 2), round(cy + (vy + 0.5) / sy, 2), nid])
+
     # 过滤掉既无引脚又只剩孤立小块的杂散网络，保留有引脚的网络优先排序
     pin_nets = {k: v for k, v in nets.items() if v["pins"]}
-    log(f"[net] 铜层 {len(cu_layers)} 个，过孔桥接 {bridged}/{len(vias)}，识别网络 {len(nets)} 个（含器件引脚 {len(pin_nets)} 个）")
-    return {"w": nw, "h": nh, "layers": out_layers, "nets": nets}
+    log(f"[net] 铜层 {len(cu_layers)} 个，过孔桥接 {bridged}/{len(vias)}（有效过孔 {len(via_out)}），识别网络 {len(nets)} 个（含器件引脚 {len(pin_nets)} 个）")
+    return {"w": nw, "h": nh, "layers": out_layers, "nets": nets, "vias": via_out}
